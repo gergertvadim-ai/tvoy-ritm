@@ -1,0 +1,11 @@
+{
+  "name": "tvoy-ritm-app",
+  "version": "3.0.0",
+  "description": "ТВОЙ РИТМ — Персональный фитнес-трекер",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ТВОЙ РИТМ</title>
+  <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Скрытый медиа-элемент для удержания экрана активным во время тренировки в WebView -->
+  <video id="wakelock-video" playsinline muted loop style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></video>
+
+  <!-- 1. ЭКРАН ПРИВЕТСТВИЯ -->
+  <section id="screen-welcome" class="screen centered-screen">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="icons/app-icon.svg" alt="ТВОЙ РИТМ" style="width:34px;height:34px;border-radius:9px;" />
+      <span class="eyebrow" style="margin:0;">ТВОЙ РИТМ</span>
+    </div>
+    <div class="welcome-quote-box">
+      <div style="font-size:32px;">⚡</div>
+      <p class="welcome-quote" id="welcome-phrase-text">Твой ритм — твои правила!</p>
+    </div>
+    <div>
+      <div class="welcome-progress-bar">
+        <div class="welcome-progress-fill"></div>
+      </div>
+      <button class="btn-primary" onclick="leaveWelcome()">Поехали</button>
+    </div>
+  </section>
+
+  <!-- 2. ОНБОРДИНГ: ВЫБОР ПОЛА И ЦЕЛИ -->
+  <section id="screen-onboarding" class="screen hidden">
+    <div class="eyebrow">ТВОЙ РИТМ • Старт</div>
+    <h1 class="hero-title">Настроим программу</h1>
+    <p class="muted-text" style="margin-bottom:18px;">Выбери профиль и цель — подберём упражнения, замеры и нагрузку.</p>
+
+    <div style="font-size:14px;font-weight:800;margin-bottom:8px;">1. Кто тренируется?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;">
+      <button id="onb-male" class="option-card" style="margin:0;justify-content:center;flex-direction:column;text-align:center;" onclick="pickOnboardingGender('male')">
+        <span style="font-size:32px;">🧔</span>
+        <span style="font-weight:800;">Мужчина</span>
+      </button>
+      <button id="onb-female" class="option-card" style="margin:0;justify-content:center;flex-direction:column;text-align:center;" onclick="pickOnboardingGender('female')">
+        <span style="font-size:32px;">👩</span>
+        <span style="font-weight:800;">Женщина</span>
+      </button>
+    </div>
+
+    <div style="font-size:14px;font-weight:800;margin-bottom:8px;">2. Твоя цель сейчас</div>
+    <div id="onboarding-goals-list" style="margin-bottom:18px;"></div>
+
+    <button class="btn-primary" onclick="finishOnboarding()">Начать в своём ритме</button>
+  </section>
+
+  <!-- 3. ГЛАВНЫЙ ЭКРАН (ТРЕНИРОВКА) -->
+  <section id="screen-home" class="screen hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div>
+        <div class="eyebrow" id="home-stage-goal">Этап 1 • Твой ритм</div>
+        <h1 class="hero-title" style="margin:0;">ТВОЙ РИТМ</h1>
+      </div>
+      <img src="icons/app-icon.svg" alt="ТВОЙ РИТМ" style="width:42px;height:42px;border-radius:12px;" />
+    </div>
+
+    <!-- Недельный счётчик -->
+    <div class="card">
+      <div class="week-header">
+        <div>
+          <div style="font-size:17px;font-weight:800;" id="week-counter-text">На этой неделе: 0 из 3</div>
+          <div class="muted-text" style="font-size:12px;">Обновляется в понедельник</div>
+        </div>
+        <div class="week-dots" id="week-dots"></div>
+      </div>
+      <div id="plan-done-badge" class="plan-done-badge hidden">🔥 План недели выполнен! Ты красавчик</div>
+    </div>
+
+    <!-- Следующая тренировка по кругу -->
+    <div class="card">
+      <div class="eyebrow" id="home-workout-number">Тренировка 1 из 3</div>
+      <h2 class="section-title" id="home-workout-title">Тренировка</h2>
+      <div class="workout-meta-pills">
+        <span class="pill" id="home-workout-duration">⏱ ~38 мин</span>
+        <span class="pill" id="home-workout-gear">🎒 Инвентарь</span>
+      </div>
+      <button class="btn-primary" onclick="openGearPrep()">Начать тренировку</button>
+    </div>
+  </section>
+
+  <!-- ПОДГОТОВКА СНАРЯЖЕНИЯ ПЕРЕД СТАРТОМ -->
+  <section id="screen-prep" class="screen centered-screen hidden">
+    <div>
+      <button class="btn-ghost" style="padding-left:0;margin-bottom:8px;" onclick="openTab('screen-home')">← Назад</button>
+      <div class="eyebrow">Подготовка</div>
+      <h1 class="hero-title">Понадобится:</h1>
+      <p class="muted-text" id="prep-workout-title" style="margin-bottom:16px;"></p>
+      <div id="prep-gear-list"></div>
+    </div>
+    <button class="btn-primary" onclick="beginWorkoutSession()">Всё готово, старт</button>
+  </section>
+
+  <!-- ПЛЕЕР ТРЕНИРОВКИ -->
+  <section id="screen-player" class="screen centered-screen hidden">
+    <div>
+      <div class="player-top">
+        <span class="eyebrow" id="player-phase" style="margin:0;">Разминка • 1 из 8</span>
+        <button class="btn-ghost" style="color:var(--danger);" onclick="abortWorkout()">Завершить</button>
+      </div>
+
+      <h2 class="section-title" id="player-ex-name" style="min-height:52px;">Упражнение</h2>
+      <div class="muted-text" id="player-ex-gear" style="font-size:13px;">Снаряжение</div>
+
+      <div class="ring-wrapper">
+        <svg class="progress-ring" viewBox="0 0 220 220">
+          <circle cx="110" cy="110" r="98" stroke="#2c2c30" stroke-width="14" fill="none" />
+          <circle id="player-ring-circle" cx="110" cy="110" r="98" stroke="#a3e635" stroke-width="14" stroke-linecap="round" fill="none" />
+        </svg>
+        <div class="ring-center">
+          <div class="ring-big-value" id="ring-big-value">01:00</div>
+          <div class="ring-sub-label" id="ring-sub-label">Подход 1 из 3</div>
+        </div>
+      </div>
+
+      <div id="rest-tip-box" class="rest-tip-box hidden">💧 Сделай глоток воды и выдохни.</div>
+
+      <button class="btn-secondary" style="width:100%;" onclick="openTechniqueModal()">
+        📐 Схема и видеоурок
+      </button>
+    </div>
+
+    <div>
+      <button id="btn-complete-set" class="btn-primary" style="margin-bottom:10px;" onclick="handleStepActionComplete()">
+        ✓ Подход выполнен
+      </button>
+
+      <div class="player-controls">
+        <button id="btn-pause" class="btn-secondary" onclick="togglePausePlayer()">⏸ Пауза</button>
+        <button class="btn-secondary" onclick="skipCurrentExercise()">⏭ Пропустить</button>
+      </div>
+
+      <div class="next-up-banner">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Далее</div>
+        <div style="font-size:14px;font-weight:700;" id="player-next-name">Следующее упражнение</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ФИНАЛЬНЫЙ ЭКРАН ТРЕНИРОВКИ (+ КАЛОРИИ + ЭКРАН КРАСАВЧИК) -->
+  <section id="screen-summary" class="screen centered-screen hidden">
+    <div>
+      <div class="eyebrow">ТВОЙ РИТМ</div>
+      <h1 class="hero-title">Тренировка завершена!</h1>
+
+      <!-- Экран-поздравление «Ты красавчик» при закрытии 3-й тренировки за неделю -->
+      <div id="krasavchik-banner" class="card hidden" style="border-color:var(--accent);background:rgba(163,230,53,0.12);">
+        <div style="font-size:32px;margin-bottom:4px;">🏆</div>
+        <div style="font-size:20px;font-weight:800;color:var(--accent);">Ты красавчик! План недели закрыт</div>
+        <p class="muted-text" style="margin:6px 0 0;font-size:13px;">3 тренировки за неделю выполнены. Новая ачивка добавлена в раздел «Аналитика»!</p>
+      </div>
+
+      <div id="stage-upgrade-banner" class="card hidden" style="border-color:#38bdf8;">
+        <div style="font-size:17px;font-weight:800;color:#38bdf8;">⚡ Открыт Этап 2!</div>
+        <p class="muted-text" style="margin:4px 0 0;font-size:13px;">Ты прошёл 20 тренировок — со следующей сессии включится обновлённый комплекс.</p>
+      </div>
+
+      <div class="card">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="card-elevated">
+            <div class="muted-text" style="font-size:12px;">Время</div>
+            <div style="font-size:24px;font-weight:800;color:var(--accent);" id="summary-time">38 мин</div>
+          </div>
+          <div class="card-elevated">
+            <div class="muted-text" style="font-size:12px;">Расход энергии</div>
+            <div style="font-size:24px;font-weight:800;color:var(--accent);" id="summary-kcal">~260 ккал</div>
+          </div>
+        </div>
+
+        <div class="card-elevated" style="margin-bottom:12px;">
+          <div class="muted-text" style="font-size:12px;">На этой неделе</div>
+          <div style="font-size:20px;font-weight:800;" id="summary-week">1 из 3</div>
+        </div>
+
+        <div style="font-size:14px;font-weight:700;" id="summary-next">Следующая тренировка</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="closeSummaryToHome()">На главный экран</button>
+  </section>
+
+  <!-- 4. ВКЛАДКА АНАЛИТИКА (КАЛЕНДАРЬ + АЧИВКИ + ГРАФИКИ ЗАМЕРОВ) -->
+  <section id="screen-analytics" class="screen hidden">
+    <div class="eyebrow">Прогресс</div>
+    <h1 class="hero-title" style="margin-bottom:14px;">Аналитика</h1>
+
+    <!-- Календарь тренировок -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:17px;font-weight:800;">📅 Календарь тренировок</div>
+        <span class="muted-text" style="font-size:13px;font-weight:700;" id="calendar-month-title">Месяц</span>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+    </div>
+
+    <!-- Круглые ачивки с шарингом в соцсети -->
+    <div class="card">
+      <div style="font-size:17px;font-weight:800;">🏅 Достижения</div>
+      <p class="muted-text" style="font-size:12px;margin:4px 0 0;">Нажми на открытую ачивку, чтобы сохранить красивую карточку или поделиться в соцсетях.</p>
+      <div class="ach-grid" id="achievements-grid"></div>
+    </div>
+
+    <!-- Отдельные графики по всем показателям -->
+    <div class="card">
+      <div style="font-size:17px;font-weight:800;margin-bottom:10px;">📈 Динамика показателей</div>
+      <div id="charts-container"></div>
+    </div>
+
+    <!-- Ввод и история замеров -->
+    <div class="card">
+      <div style="font-size:17px;font-weight:800;margin-bottom:10px;">📏 Добавить замер</div>
+      <div class="form-grid">
+        <div class="field" style="grid-column: span 2;">
+          <label>Дата</label>
+          <input type="date" id="mDate" />
+        </div>
+      </div>
+      <div class="form-grid" id="dynamic-measurements-inputs"></div>
+      <button class="btn-primary" onclick="saveMeasurement()">Сохранить замер</button>
+
+      <div style="overflow-x:auto;margin-top:14px;">
+        <table class="metrics-table">
+          <thead id="measurements-thead"></thead>
+          <tbody id="measurements-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. ВКЛАДКА НАСТРОЙКИ -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="eyebrow">Параметры</div>
+    <h1 class="hero-title" style="margin-bottom:14px;">Настройки</h1>
+
+    <!-- Профиль -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:8px;">Профиль и цель</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <button id="set-gender-male" class="option-card" style="margin:0;justify-content:center;" onclick="changeGenderInSettings('male')">🧔 Мужчина</button>
+        <button id="set-gender-female" class="option-card" style="margin:0;justify-content:center;" onclick="changeGenderInSettings('female')">👩 Женщина</button>
+      </div>
+      <div class="field">
+        <label>Текущая цель (смена перезапустит Этап 1)</label>
+        <select id="set-goal-select" onchange="changeGoalInSettings(this.value)"></select>
+      </div>
+    </div>
+
+    <!-- Интервал отдыха (30 сек - 3 мин с шагом 30 сек) и звук -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Таймер отдыха и звук</div>
+      <p class="muted-text" style="font-size:12px;margin-top:0;">Одинаковый перерыв между подходами и упражнениями (включая разминку).</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-elevated);padding:10px 14px;border-radius:14px;margin-bottom:10px;">
+        <button class="btn-secondary" style="min-width:52px;" onclick="adjustRestInterval(-30)">−30с</button>
+        <div style="text-align:center;">
+          <div style="font-size:22px;font-weight:800;color:var(--accent);" id="rest-interval-label">01:00</div>
+          <div style="font-size:11px;color:var(--muted);">от 00:30 до 03:00</div>
+        </div>
+        <button class="btn-secondary" style="min-width:52px;" onclick="adjustRestInterval(30)">+30с</button>
+      </div>
+      <button id="sound-toggle-btn" class="btn-secondary" style="width:100%;" onclick="toggleSoundSetting()">🔊 Звук: Вкл</button>
+    </div>
+
+    <!-- Этап программы -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Этап комплекса</div>
+      <p class="muted-text" style="font-size:13px;margin-top:0;" id="stage-status-text">Этап 1 (0 из 20)</p>
+      <button class="btn-secondary" style="width:100%;" onclick="toggleStageManually()">Переключить Этап 1 / Этап 2</button>
+    </div>
+
+    <!-- Локальное резервное копирование (без авторизации и сбора персональных данных) -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px;">💾 Резервная копия (без аккаунта)</div>
+      <p class="muted-text" style="font-size:12px;margin-top:0;">Данные хранятся только на твоём телефоне. Выгрузи файл, чтобы перенести прогресс на другое устройство.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="btn-secondary" onclick="exportBackupFile()">⬇ Скачать бэкап</button>
+        <label class="btn-secondary" style="cursor:pointer;">
+          ⬆ Загрузить
+          <input type="file" accept=".json" style="display:none;" onchange="importBackupFile(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Скрытое меню всех тренировок -->
+    <div class="card">
+      <button class="btn-secondary" style="width:100%;justify-content:space-between;" onclick="toggleAllWorkoutsList()">
+        <span>📋 Все тренировки этапа (просмотр)</span>
+        <span>▾</span>
+      </button>
+      <div id="all-workouts-wrapper" class="hidden" style="margin-top:10px;">
+        <p class="muted-text" style="font-size:12px;margin-top:0;">Ручной запуск не сдвигает основную очередь.</p>
+        <div id="all-workouts-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- МОДАЛЬНОЕ ОКНО: СХЕМА И ВИДЕОУРОК -->
+  <div id="technique-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeTechniqueModal()">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <h3 style="margin:0;font-size:18px;font-weight:800;" id="modal-ex-title">Упражнение</h3>
+        <button class="btn-ghost" style="font-size:20px;" onclick="closeTechniqueModal()">✕</button>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:var(--accent);margin-top:4px;" id="modal-ex-gear">Снаряжение</div>
+      <div class="svg-stage" id="modal-svg-stage"></div>
+      <p style="font-size:14px;line-height:1.5;color:#e5e5ea;margin:8px 0 14px;" id="modal-ex-tech"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <a id="modal-video-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary">▶ Видеоурок</a>
+        <button class="btn-primary" onclick="closeTechniqueModal()">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: КАРТОЧКА АЧИВКИ ДЛЯ СОЦСЕТЕЙ -->
+  <div id="ach-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAchievementModal()">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:18px;font-weight:800;" id="ach-modal-title">Достижение</h3>
+        <button class="btn-ghost" style="font-size:20px;" onclick="closeAchievementModal()">✕</button>
+      </div>
+      <p class="muted-text" style="font-size:13px;margin:4px 0 12px;" id="ach-modal-sub"></p>
+      <img id="ach-poster-preview" alt="Карточка достижения" style="width:100%;border-radius:16px;border:1px solid var(--border);margin-bottom:12px;" />
+      <div id="ach-share-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="btn-secondary" onclick="downloadAchievementPoster()">⬇ Сохранить</button>
+        <button class="btn-primary" onclick="shareAchievementPoster()">📤 Поделиться</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ТАББАР ИЗ 3 КНОПОК -->
+  <nav id="bottom-tabbar" class="tabbar hidden">
+    <button class="tabbar-btn active" data-target="screen-home" onclick="openTab('screen-home')">
+      <span style="font-size:20px;">🔥</span>
+      <span>Тренировка</span>
+    </button>
+    <button class="tabbar-btn" data-target="screen-analytics" onclick="openTab('screen-analytics')">
+      <span style="font-size:20px;">📊</span>
+      <span>Аналитика</span>
+    </button>
+    <button class="tabbar-btn" data-target="screen-settings" onclick="openTab('screen-settings')">
+      <span style="font-size:20px;">⚙️</span>
+      <span>Настройки</span>
+    </button>
+  </nav>
+
+  <script src="js/phrases.js"></script>
+  <script src="js/illustrations.js"></script>
+  <script src="js/programs.js"></script>
+  <script src="js/achievements.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
