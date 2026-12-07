@@ -370,7 +370,7 @@
           caption: '3. Фиксация пика: пауза с приведёнными лопатками, затем плавный спуск.',
           svg: makeStickSvg(`
             <circle cx="164" cy="54" r="10" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
-            <line x1="156" y1="61" x2="112" y2="86" stroke="var(--accent-lime)" stroke-width="4.5"/>
+            <line x1="156" y1="61" x2="112" y2="86" stroke="#F5F7FA" stroke-width="4.5"/>
             <polyline points="112,86 122,108 122,130" fill="none" stroke="#F5F7FA" stroke-width="4"/>
             <polyline points="146,68 126,52 124,78" fill="none" stroke="var(--accent-lime)" stroke-width="4"/>
             <rect x="116" y="76" width="16" height="8" rx="3" fill="var(--accent-coral)"/>
@@ -768,12 +768,52 @@
     };
   }
 
+  function getRecommendedWeightHint(exercise, level = 'experienced', inventory = []) {
+    const invSet = new Set(Array.isArray(inventory) ? inventory : []);
+    const gear = exercise.gear || ['bodyweight'];
+    const isBodyweightOnly = gear.length === 1 && gear[0] === 'bodyweight';
+    const hasMatchingGear = isBodyweightOnly || gear.some((g) => invSet.has(g));
+
+    if (isBodyweightOnly || !hasMatchingGear) {
+      if (level === 'beginner') return 'Вес: свой вес · плавный темп, без отказа';
+      if (level === 'expert') return 'Вес: свой вес · пауза внизу или утяжелитель';
+      return 'Вес: свой вес · ровный темп и контроль амплитуды';
+    }
+
+    if (gear.includes('barbell')) {
+      if (level === 'beginner') return 'Вес: пустой гриф (20 кг) или лёгкий снаряд для техники';
+      if (level === 'expert') return 'Вес: рабочий вес 65–80% от максимума (в запас 1–2 повт.)';
+      return 'Вес: средний рабочий вес — в запас 2 повторения';
+    }
+
+    if (gear.includes('dumbbells_3_10')) {
+      if (level === 'beginner') return 'Вес: гантели 3–5 кг на чистую технику';
+      if (level === 'expert') return 'Вес: гантели 8–10+ кг с жёстким корпусом';
+      return 'Вес: гантели 5–8 кг (последние повторения с усилием)';
+    }
+
+    if (gear.includes('band')) {
+      if (level === 'beginner') return 'Нагрузка: резинка лёгкого или среднего натяжения';
+      if (level === 'expert') return 'Нагрузка: тугая резинка или двойное натяжение в пике';
+      return 'Нагрузка: среднее/тугое натяжение с фиксацией 1 сек';
+    }
+
+    if (gear.includes('jump_rope')) {
+      if (level === 'beginner') return 'Нагрузка: мягкий ритм без спешки (свой вес)';
+      if (level === 'expert') return 'Нагрузка: высокий темп и интервальные ускорения';
+      return 'Нагрузка: ровный бодрый темп на носках';
+    }
+
+    return 'Вес: рабочий темп без потери техники';
+  }
+
   window.RitmCatalog = {
     GEAR_LABELS,
     LEVEL_CONFIGS,
     GOALS,
     EXERCISES,
     WARMUP_STEPS,
-    buildWorkoutForGoal
+    buildWorkoutForGoal,
+    getRecommendedWeightHint
   };
 })();
