@@ -4,6 +4,7 @@ window.RITM_PROFILE = {
   appName: 'ТВОЙ РИТМ · Ирина',
   userName: 'Ирина',
   gender: 'female',
+  theme: 'female',
   welcomeSlogan: 'Ирина, это Твой ритм',
   welcomeSubtitle: 'Бережная энергия, тонус и уверенность в каждом движении.',
   defaultLevel: 'beginner',
