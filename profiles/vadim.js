@@ -4,6 +4,7 @@ window.RITM_PROFILE = {
   appName: 'ТВОЙ РИТМ · Вадим',
   userName: 'Вадим',
   gender: 'male',
+  theme: 'male',
   welcomeSlogan: 'Вадим, это Твой ритм',
   welcomeSubtitle: 'Чёткий темп, понятная нагрузка и прогресс без лишнего шума.',
   defaultLevel: 'experienced', // 'beginner' | 'experienced' | 'expert'
