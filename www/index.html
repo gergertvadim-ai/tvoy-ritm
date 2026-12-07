@@ -12,7 +12,7 @@
 <body>
   <div id="app" class="app-shell">
 
-    <!-- 1. ЧИСТЫЙ ЭКРАН ПРИВЕТСТВИЯ -->
+    <!-- 1. ЭКРАН ПРИВЕТСТВИЯ -->
     <section id="welcome-screen" class="welcome-screen">
       <div class="welcome-glow"></div>
       <div class="welcome-inner">
@@ -25,7 +25,7 @@
         <p id="welcome-slogan" class="welcome-slogan">Это Твой ритм</p>
         <p id="welcome-subtitle" class="welcome-subtitle">Персональная система тренировок под твой темп и инвентарь.</p>
 
-        <button id="btn-enter-app" class="btn-primary btn-hero">
+        <button id="btn-enter-app" class="btn-primary btn-hero" type="button">
           <span>Продолжить</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M5 12h14M13 5l7 7-7 7"/>
@@ -39,8 +39,8 @@
       <div class="welcome-inner">
         <div class="eyebrow">ПЕРВАЯ НАСТРОЙКА</div>
         <h2 class="workout-name" style="font-size:26px; margin-bottom:8px;">Подберём программу под тебя</h2>
-        <p class="welcome-subtitle" style="margin-bottom:20px;">
-          Выбери уровень сложности и цель — приложение само определит стартовый этап и тренировочный набор.
+        <p class="welcome-subtitle" style="margin-bottom:18px;">
+          Выбери уровень сложности и цель — приложение само соберёт подходящую тренировку.
         </p>
 
         <div class="card" style="padding:14px; margin-bottom:12px;">
@@ -54,24 +54,27 @@
           </div>
         </div>
 
-        <div class="card" style="padding:14px; margin-bottom:20px;">
+        <div class="card" style="padding:14px; margin-bottom:18px;">
           <div class="section-row">
             <span class="field-label">2. Цель тренировок</span>
           </div>
           <div id="onb-goal-selector" style="display:flex; flex-direction:column; gap:8px;">
-            <button type="button" class="btn-secondary onb-goal-btn active" data-goal="toning_strength" style="justify-content:flex-start; text-align:left;">
-              ⚡ Тонус, сила и баланс всего тела
+            <button type="button" class="btn-secondary onb-goal-btn" data-goal="comeback" style="justify-content:flex-start; text-align:left;">
+              🌱 Прийти в форму после перерыва
             </button>
-            <button type="button" class="btn-secondary onb-goal-btn" data-goal="strength_base" style="justify-content:flex-start; text-align:left;">
-              🏋️ Силовая база и прогрессия нагрузки
+            <button type="button" class="btn-secondary onb-goal-btn" data-goal="weight_loss" style="justify-content:flex-start; text-align:left;">
+              🔥 Снижение веса и рельеф
             </button>
-            <button type="button" class="btn-secondary onb-goal-btn" data-goal="fat_burn" style="justify-content:flex-start; text-align:left;">
-              🔥 Выносливость, темп и расход калорий
+            <button type="button" class="btn-secondary onb-goal-btn active" data-goal="toning" style="justify-content:flex-start; text-align:left;">
+              ✨ Тонус и подтянутое тело
+            </button>
+            <button type="button" class="btn-secondary onb-goal-btn" data-goal="strength" style="justify-content:flex-start; text-align:left;">
+              💪 Сила и мышечный тонус
             </button>
           </div>
         </div>
 
-        <button id="btn-finish-onboarding" class="btn-primary btn-hero">
+        <button id="btn-finish-onboarding" class="btn-primary btn-hero" type="button">
           Собрать мою тренировку
         </button>
       </div>
@@ -79,6 +82,7 @@
 
     <!-- 3. ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
     <div id="main-layout" class="main-layout hidden">
+      <!-- Чистая шапка без плашки синхронизации -->
       <header class="topbar">
         <div class="topbar-left">
           <img src="icons/app-icon.svg" alt="" class="topbar-icon" />
@@ -87,9 +91,6 @@
             <div id="topbar-user" class="topbar-sub">Персональный профиль</div>
           </div>
         </div>
-        <div class="topbar-right">
-          <span id="cloud-badge" class="cloud-pill">○ Локально</span>
-        </div>
       </header>
 
       <!-- ВКЛАДКА 1: ТРЕНИРОВКА -->
@@ -97,7 +98,7 @@
         <div class="card workout-overview-card">
           <div class="overview-header">
             <div>
-              <div id="workout-program-meta" class="eyebrow">ЭТАП 1 · ОПЫТНЫЙ · ТОНУС И СИЛА</div>
+              <div id="workout-program-meta" class="eyebrow">ЭТАП 2 · ТОНУС И ПОДТЯНУТОЕ ТЕЛО · ОПЫТНЫЙ</div>
               <h2 id="workout-title" class="workout-name">День А · Ноги, грудь и кор</h2>
             </div>
             <button id="btn-switch-day" class="btn-ghost-sm" type="button">Сменить день</button>
@@ -119,7 +120,7 @@
               <span class="metric-lbl">упражнений</span>
             </div>
             <div class="metric-item">
-              <span id="metric-duration" class="metric-val">~30 мин</span>
+              <span id="metric-duration" class="metric-val">~28 мин</span>
               <span class="metric-lbl">длительность</span>
             </div>
             <div class="metric-item">
@@ -128,7 +129,6 @@
             </div>
           </div>
 
-          <!-- Состав упражнений скрыт под кнопку -->
           <div style="margin-bottom:14px;">
             <button id="btn-toggle-exercises" class="btn-secondary btn-full" type="button">
               👁 Смотреть упражнения
@@ -176,7 +176,6 @@
           </div>
         </div>
 
-        <!-- Достижения с возможностью поделиться -->
         <div class="card">
           <div class="section-row">
             <h3 class="card-title" style="margin-bottom:0;">Достижения</h3>
@@ -185,7 +184,6 @@
           <div id="achievements-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
         </div>
 
-        <!-- Календарь -->
         <div class="card">
           <div class="section-row">
             <div>
@@ -204,7 +202,6 @@
           <div id="calendar-grid" class="calendar-grid"></div>
         </div>
 
-        <!-- Замеры тела -->
         <div class="card">
           <div class="section-row">
             <h3 class="card-title" style="margin-bottom:0;">Замеры тела</h3>
@@ -217,11 +214,27 @@
       <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
       <main id="tab-settings" class="tab-content hidden">
         <div class="card">
-          <h3 class="card-title">Программа и сложность</h3>
-          <p id="settings-program-summary" class="setting-desc mb-12">Текущий подбор: Этап 1 · Опытный</p>
+          <h3 class="card-title">Цель и уровень программы</h3>
+          <p class="setting-desc mb-12">При смене цели или уровня тренировка автоматически пересоберётся.</p>
+
+          <div class="field-label mb-10">Цель тренировок</div>
+          <select id="setting-goal-select" class="select-input btn-full mb-12">
+            <option value="comeback">Прийти в форму после перерыва</option>
+            <option value="weight_loss">Снижение веса и рельеф</option>
+            <option value="toning">Тонус и подтянутое тело</option>
+            <option value="strength">Сила и мышечный тонус</option>
+          </select>
+
+          <div class="field-label mb-10">Уровень сложности</div>
+          <select id="setting-level-select" class="select-input btn-full mb-12">
+            <option value="beginner">Новичок</option>
+            <option value="experienced">Опытный</option>
+            <option value="expert">Эксперт</option>
+          </select>
+
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button id="btn-reopen-onboarding" class="btn-secondary" type="button" style="flex:1;">
-              🎯 Настроить цель и сложность
+              🎯 Мастер подбора
             </button>
             <button id="btn-cycle-stage" class="btn-ghost-sm" type="button">
               Сменить этап
@@ -366,8 +379,8 @@
 
           <div class="tech-footer-actions">
             <button id="btn-open-tech-modal" class="btn-ghost-sm" type="button">Подробнее о технике</button>
-            <a id="btn-rutube-link" href="https://rutube.ru" target="_blank" rel="noopener noreferrer" class="btn-rutube">
-              ▶ Видео на Rutube
+            <a id="btn-youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube">
+              ▶ Подборка на YouTube
             </a>
           </div>
         </div>
@@ -406,8 +419,8 @@
           <p id="modal-ex-tips" class="modal-block-text"></p>
         </div>
 
-        <a id="modal-rutube-btn" href="https://rutube.ru" target="_blank" rel="noopener noreferrer" class="btn-rutube btn-full">
-          ▶ Смотреть разбор на Rutube
+        <a id="modal-youtube-btn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube btn-full">
+          ▶ Открыть подборку видео на YouTube
         </a>
       </div>
     </div>
