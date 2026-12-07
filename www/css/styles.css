@@ -1075,3 +1075,147 @@ input:checked + .slider:before {
   background: linear-gradient(135deg, rgba(255, 107, 157, 0.16), rgba(255, 184, 108, 0.1));
   border: 1px solid rgba(255, 107, 157, 0.35);
 }
+/* ДОСТИЖЕНИЯ И КАРТОЧКА ШЕРИНГА */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.ach-tile {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 14px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  color: var(--text-primary);
+}
+
+.ach-tile:active {
+  transform: scale(0.97);
+}
+
+.ach-tile.unlocked {
+  border-color: var(--border-accent);
+  background: linear-gradient(180deg, var(--accent-lime-dim), var(--bg-elevated) 72%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.ach-tile.locked {
+  opacity: 0.58;
+}
+
+.ach-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+}
+
+.ach-tile.unlocked .ach-ring {
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-dim);
+  box-shadow: 0 0 18px var(--accent-lime-dim);
+}
+
+.ach-ring svg {
+  width: 24px;
+  height: 24px;
+  color: var(--text-muted);
+}
+
+.ach-tile.unlocked .ach-ring svg {
+  color: var(--accent-lime);
+}
+
+.ach-tile-title {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.ach-modal-card {
+  max-width: 420px;
+}
+
+.ach-share-preview {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border-accent);
+  background: #090b0f;
+}
+
+.ach-share-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ach-modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ДИНАМИКА ПОКАЗАТЕЛЕЙ (ГРАФИКИ) */
+.metrics-charts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.metric-chart-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.metric-chart-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.metric-chart-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.metric-chart-status {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-lime);
+}
+
+.metric-chart-status.empty {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.metric-chart-canvas-wrap {
+  width: 100%;
+  height: 108px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.metric-chart-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
