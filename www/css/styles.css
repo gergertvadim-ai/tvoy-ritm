@@ -1050,3 +1050,28 @@ input:checked + .slider:before {
   display: flex;
   gap: 8px;
 }
+/* ЖЕНСКАЯ ПАЛИТРА (IRINA / FEMALE) */
+:root[data-theme="female"] {
+  --bg-base: #0E0B10;
+  --bg-elevated: #17121C;
+  --bg-card: #1E1724;
+  --bg-card-soft: #281F30;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(255, 107, 157, 0.42);
+
+  --accent-lime: #FF6B9D;
+  --accent-lime-dim: rgba(255, 107, 157, 0.16);
+  --accent-coral: #FFB86C;
+  --accent-coral-dim: rgba(255, 184, 108, 0.18);
+}
+
+:root[data-theme="female"] .welcome-screen {
+  background: radial-gradient(circle at 80% 15%, rgba(255, 107, 157, 0.16), transparent 45%),
+              radial-gradient(circle at 15% 85%, rgba(255, 184, 108, 0.14), transparent 45%),
+              var(--bg-base);
+}
+
+:root[data-theme="female"] .napoleon-box {
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.16), rgba(255, 184, 108, 0.1));
+  border: 1px solid rgba(255, 107, 157, 0.35);
+}
