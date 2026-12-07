@@ -1,5 +1,6 @@
 (function () {
   const profile = window.RITM_PROFILE || {
+    id: 'default',
     userName: 'Атлет',
     gender: 'male',
     theme: 'male',
@@ -25,6 +26,7 @@
 
   const catalog = window.RitmCatalog;
   const cloud = window.RitmCloud;
+  const STORAGE_KEY = (cloud && cloud.STORAGE_KEY) || `ritm_state_${profile.id || 'default'}_v1`;
 
   const VALID_GOALS = ['comeback', 'weight_loss', 'toning', 'strength'];
 
@@ -123,7 +125,7 @@
   let state = {
     onboardingCompleted: false,
     goal: VALID_GOALS.includes(profile.defaultGoal) ? profile.defaultGoal : 'toning',
-    stage: 2,
+    stage: 1,
     level: profile.defaultLevel || 'experienced',
     dayIndex: 0,
     history: [],
@@ -166,6 +168,10 @@
     svgAutoId: null
   };
 
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
   function todayIso() {
     const d = new Date();
     const y = d.getFullYear();
@@ -196,7 +202,7 @@
   }
 
   function setFeedback(msg) {
-    const el = document.getElementById('settings-action-feedback');
+    const el = byId('settings-action-feedback');
     if (el) el.textContent = msg;
   }
 
@@ -216,6 +222,7 @@
     try {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
         audioCtx = new AudioContextClass();
       }
       if (audioCtx.state === 'suspended') {
@@ -291,7 +298,7 @@
 
   function loadLocalState() {
     try {
-      const raw = localStorage.getItem(cloud.STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         state = {
@@ -303,6 +310,9 @@
       if (!VALID_GOALS.includes(state.goal)) {
         state.goal = 'toning';
       }
+      if (![1, 2, 3].includes(Number(state.stage))) {
+        state.stage = 1;
+      }
     } catch (e) {
       console.warn('Local state parse failed:', e);
     }
@@ -311,19 +321,23 @@
   async function saveState(syncRemote = true, showManualStatus = false) {
     state.updatedAt = new Date().toISOString();
     try {
-      localStorage.setItem(cloud.STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
       console.warn('LocalStorage error:', e);
     }
 
-    if (syncRemote && cloud) {
-      const res = await cloud.pushToCloud(state);
-      if (res.status === 'synced') {
-        if (showManualStatus) setFeedback('Данные успешно сохранены в облачный сейф Supabase.');
-      } else if (res.status === 'offline') {
-        if (showManualStatus) setFeedback('Облако не настроено, сохранено только на устройстве.');
-      } else if (showManualStatus) {
-        setFeedback(`Не удалось отправить в облако (${res.message || res.code || 'ошибка'}).`);
+    if (syncRemote && cloud && typeof cloud.pushToCloud === 'function') {
+      try {
+        const res = await cloud.pushToCloud(state);
+        if (res && res.status === 'synced') {
+          if (showManualStatus) setFeedback('Данные успешно сохранены в облачный сейф Supabase.');
+        } else if (res && res.status === 'offline') {
+          if (showManualStatus) setFeedback('Облако не настроено, сохранено только на устройстве.');
+        } else if (showManualStatus) {
+          setFeedback(`Не удалось отправить в облако (${(res && (res.message || res.code)) || 'ошибка'}).`);
+        }
+      } catch (e) {
+        if (showManualStatus) setFeedback('Сохранено локально (облако недоступно).');
       }
     } else if (showManualStatus) {
       setFeedback('Сохранено локально.');
@@ -331,30 +345,34 @@
   }
 
   async function initCloudSync() {
-    if (!cloud) return;
+    if (!cloud || typeof cloud.getConfig !== 'function' || typeof cloud.pullFromCloud !== 'function') return;
     const cfg = cloud.getConfig();
-    const tokenInfo = document.getElementById('settings-token-info');
+    const tokenInfo = byId('settings-token-info');
     if (tokenInfo) {
       tokenInfo.textContent = cfg.enabled ? `Ключ сейфа: ${cfg.token}` : 'Облачный сейф не настроен';
     }
     if (!cfg.enabled) return;
 
-    const remote = await cloud.pullFromCloud();
-    if (remote.status === 'ok' && remote.payload) {
-      const remoteDate = remote.payload.updatedAt ? new Date(remote.payload.updatedAt).getTime() : 0;
-      const localDate = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
-      if (!state.updatedAt || remoteDate > localDate) {
-        state = {
-          ...state,
-          ...remote.payload,
-          settings: { ...state.settings, ...(remote.payload.settings || {}) }
-        };
-        if (!VALID_GOALS.includes(state.goal)) state.goal = 'toning';
-        localStorage.setItem(cloud.STORAGE_KEY, JSON.stringify(state));
-        renderAll();
+    try {
+      const remote = await cloud.pullFromCloud();
+      if (remote && remote.status === 'ok' && remote.payload) {
+        const remoteDate = remote.payload.updatedAt ? new Date(remote.payload.updatedAt).getTime() : 0;
+        const localDate = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+        if (!state.updatedAt || remoteDate > localDate) {
+          state = {
+            ...state,
+            ...remote.payload,
+            settings: { ...state.settings, ...(remote.payload.settings || {}) }
+          };
+          if (!VALID_GOALS.includes(state.goal)) state.goal = 'toning';
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+        }
+      } else if (remote && remote.status === 'empty') {
+        await saveState(true, false);
       }
-    } else if (remote.status === 'empty') {
-      await saveState(true, false);
+    } catch (e) {
+      console.warn('Cloud sync skipped:', e);
     }
   }
 
@@ -396,24 +414,24 @@
   function renderWorkoutTab() {
     const data = getCurrentWorkoutData();
 
-    document.getElementById('workout-program-meta').textContent =
+    byId('workout-program-meta').textContent =
       `ЭТАП ${state.stage} · ${data.goal.shortLabel.toUpperCase()} · ${data.lvlCfg.label.toUpperCase()}`;
-    document.getElementById('workout-title').textContent = data.title;
+    byId('workout-title').textContent = data.title;
 
-    document.getElementById('workout-muscles').innerHTML = data.musclesSummary
+    byId('workout-muscles').innerHTML = data.musclesSummary
       .map((m) => `<span class="tag-chip">${m}</span>`)
       .join('');
 
-    document.getElementById('workout-gear').innerHTML = data.gearList
+    byId('workout-gear').innerHTML = data.gearList
       .map((g) => `<span class="gear-chip">${g}</span>`)
       .join('');
 
-    document.getElementById('metric-exercises').textContent = data.exercises.length;
-    document.getElementById('metric-duration').textContent = `~${data.estDurationMin} мин`;
-    document.getElementById('metric-kcal').textContent = `~${data.estKcal}`;
+    byId('metric-exercises').textContent = data.exercises.length;
+    byId('metric-duration').textContent = `~${data.estDurationMin} мин`;
+    byId('metric-kcal').textContent = `~${data.estKcal}`;
 
-    const toggleBtn = document.getElementById('btn-toggle-exercises');
-    const listEl = document.getElementById('exercise-preview-list');
+    const toggleBtn = byId('btn-toggle-exercises');
+    const listEl = byId('exercise-preview-list');
     toggleBtn.textContent = exercisesExpanded ? '🙈 Скрыть упражнения' : '👁 Смотреть упражнения';
     listEl.classList.toggle('hidden', !exercisesExpanded);
 
@@ -452,7 +470,7 @@
   }
 
   function drawAchievementCardCanvas(ach) {
-    const canvas = document.getElementById('ach-share-canvas');
+    const canvas = byId('ach-share-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
@@ -560,17 +578,17 @@
 
   function openAchievementModal(ach) {
     selectedAchievement = ach;
-    document.getElementById('ach-modal-title').textContent = ach.title;
-    document.getElementById('ach-modal-progress').textContent = ach.progressLabel;
-    document.getElementById('ach-share-status').textContent = ach.unlocked
+    byId('ach-modal-title').textContent = ach.title;
+    byId('ach-modal-progress').textContent = ach.progressLabel;
+    byId('ach-share-status').textContent = ach.unlocked
       ? 'Карточка готова к отправке в Telegram, VK или Stories.'
       : 'Достижение ещё не открыто, но карточку уже можно посмотреть.';
     drawAchievementCardCanvas(ach);
-    document.getElementById('modal-achievement-card').classList.remove('hidden');
+    byId('modal-achievement-card').classList.remove('hidden');
   }
 
   async function canvasToPngFile(filename) {
-    const canvas = document.getElementById('ach-share-canvas');
+    const canvas = byId('ach-share-canvas');
     return new Promise((resolve) => {
       canvas.toBlob((blob) => {
         if (!blob) return resolve(null);
@@ -583,7 +601,7 @@
     if (!selectedAchievement) return;
     const filename = `ritm-${selectedAchievement.id}.png`;
     const file = await canvasToPngFile(filename);
-    const statusEl = document.getElementById('ach-share-status');
+    const statusEl = byId('ach-share-status');
 
     try {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -605,7 +623,7 @@
 
   function downloadAchievementImage() {
     if (!selectedAchievement) return;
-    const canvas = document.getElementById('ach-share-canvas');
+    const canvas = byId('ach-share-canvas');
     const link = document.createElement('a');
     link.download = `ritm-${selectedAchievement.id}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -615,8 +633,8 @@
   }
 
   function renderAchievements() {
-    const grid = document.getElementById('achievements-grid');
-    const counter = document.getElementById('achievements-counter');
+    const grid = byId('achievements-grid');
+    const counter = byId('achievements-counter');
     if (!grid || !counter) return;
 
     const items = ACHIEVEMENT_DEFS.map((def) => {
@@ -650,19 +668,19 @@
   function openExerciseModal(ex) {
     activeModalExercise = ex;
     activeModalPhase = 0;
-    document.getElementById('modal-ex-title').textContent = ex.name;
-    document.getElementById('modal-ex-muscles').textContent = ex.muscles.join(', ');
-    document.getElementById('modal-ex-tips').textContent = ex.tips;
-    document.getElementById('modal-youtube-btn').href = ex.youtubeUrl || 'https://www.youtube.com';
+    byId('modal-ex-title').textContent = ex.name;
+    byId('modal-ex-muscles').textContent = ex.muscles.join(', ');
+    byId('modal-ex-tips').textContent = ex.tips;
+    byId('modal-youtube-btn').href = ex.youtubeUrl || 'https://www.youtube.com';
     renderModalPhase();
-    document.getElementById('modal-exercise').classList.remove('hidden');
+    byId('modal-exercise').classList.remove('hidden');
   }
 
   function renderModalPhase() {
     if (!activeModalExercise) return;
     const phaseObj = activeModalExercise.phases[activeModalPhase] || activeModalExercise.phases[0];
-    document.getElementById('modal-svg-stage').innerHTML = phaseObj.svg;
-    document.getElementById('modal-phase-desc').textContent = phaseObj.caption;
+    byId('modal-svg-stage').innerHTML = phaseObj.svg;
+    byId('modal-phase-desc').textContent = phaseObj.caption;
     document.querySelectorAll('.modal-phase-btn').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.mphase) === activeModalPhase);
     });
@@ -719,8 +737,8 @@
       player.secondsLeft = 20;
     }
 
-    document.getElementById('player-overlay').classList.remove('hidden');
-    document.getElementById('player-mode-badge').textContent =
+    byId('player-overlay').classList.remove('hidden');
+    byId('player-mode-badge').textContent =
       mode === 'warmup' ? 'РАЗМИНКА' : `ЭТАП ${state.stage} · ${workoutData.lvlCfg.label.toUpperCase()}`;
 
     updateWakeLock(true);
@@ -760,7 +778,7 @@
         }
       }
 
-      document.getElementById('player-timer-display').textContent = formatTime(player.secondsLeft);
+      byId('player-timer-display').textContent = formatTime(player.secondsLeft);
     }, 1000);
   }
 
@@ -822,8 +840,8 @@
     const curEx = player.exercises[player.exIndex];
     if (!curEx || !curEx.phases) return;
     const phaseObj = curEx.phases[player.svgPhase] || curEx.phases[0];
-    document.getElementById('player-svg-stage').innerHTML = phaseObj.svg;
-    document.getElementById('player-phase-caption').textContent = phaseObj.caption;
+    byId('player-svg-stage').innerHTML = phaseObj.svg;
+    byId('player-phase-caption').textContent = phaseObj.caption;
     document.querySelectorAll('.phase-btn').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.phase) === player.svgPhase);
     });
@@ -835,23 +853,23 @@
 
     const totalSteps = player.exercises.length;
     const pct = Math.round(((player.exIndex + (player.setIndex - 1) / player.totalSets) / totalSteps) * 100);
-    document.getElementById('player-progress-fill').style.width = `${Math.min(100, pct)}%`;
+    byId('player-progress-fill').style.width = `${Math.min(100, pct)}%`;
 
-    document.getElementById('player-step-meta').textContent =
+    byId('player-step-meta').textContent =
       player.mode === 'warmup'
         ? `Разминка ${player.exIndex + 1} из ${totalSteps}`
         : `Упражнение ${player.exIndex + 1} из ${totalSteps} · Подход ${player.setIndex} из ${player.totalSets}`;
 
-    document.getElementById('player-title').textContent = curEx.name;
-    document.getElementById('player-exercise-muscles').textContent = (curEx.muscles || []).join(', ');
-    document.getElementById('btn-youtube-link').href = curEx.youtubeUrl || 'https://www.youtube.com';
+    byId('player-title').textContent = curEx.name;
+    byId('player-exercise-muscles').textContent = (curEx.muscles || []).join(', ');
+    byId('btn-youtube-link').href = curEx.youtubeUrl || 'https://www.youtube.com';
 
-    const coachBox = document.getElementById('player-coach-box');
-    const coachText = document.getElementById('player-coach-text');
-    const stateLabel = document.getElementById('player-state-label');
-    const timerDisplay = document.getElementById('player-timer-display');
-    const repsDisplay = document.getElementById('player-reps-display');
-    const primaryBtn = document.getElementById('btn-player-primary');
+    const coachBox = byId('player-coach-box');
+    const coachText = byId('player-coach-text');
+    const stateLabel = byId('player-state-label');
+    const timerDisplay = byId('player-timer-display');
+    const repsDisplay = byId('player-reps-display');
+    const primaryBtn = byId('btn-player-primary');
     const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
 
     if (player.mode === 'warmup') {
@@ -895,26 +913,30 @@
     renderPlayerSvg();
   }
 
+  async function recordCompletedWorkout(customEntry) {
+    const data = getCurrentWorkoutData();
+    state.history.push(customEntry || {
+      date: todayIso(),
+      title: data.title,
+      stage: state.stage,
+      level: data.lvlCfg.label,
+      durationMin: data.estDurationMin,
+      kcal: data.estKcal
+    });
+    state.dayIndex = (state.dayIndex + 1) % 2;
+    await saveState(true, false);
+    renderAll();
+  }
+
   async function finishSession(saveWorkoutRecord) {
     clearInterval(player.timerId);
     clearInterval(player.svgAutoId);
     player.active = false;
     updateWakeLock(false);
-    document.getElementById('player-overlay').classList.add('hidden');
+    byId('player-overlay').classList.add('hidden');
 
     if (saveWorkoutRecord) {
-      const data = getCurrentWorkoutData();
-      state.history.push({
-        date: todayIso(),
-        title: data.title,
-        stage: state.stage,
-        level: data.lvlCfg.label,
-        durationMin: data.estDurationMin,
-        kcal: data.estKcal
-      });
-      state.dayIndex = (state.dayIndex + 1) % 2;
-      await saveState(true, false);
-      renderAll();
+      await recordCompletedWorkout();
       switchTab('analytics');
     }
   }
@@ -924,8 +946,8 @@
     const totalWorkouts = state.history.length;
     const totalKcal = state.history.reduce((acc, item) => acc + (Number(item.kcal) || 0), 0);
 
-    document.getElementById('stat-total-workouts').textContent = totalWorkouts;
-    document.getElementById('stat-total-kcal').textContent = totalKcal;
+    byId('stat-total-workouts').textContent = totalWorkouts;
+    byId('stat-total-kcal').textContent = totalKcal;
 
     const gp = profile.guiltyPleasure || {
       unitNominative: 'кусок «Наполеона»',
@@ -941,8 +963,8 @@
     const exactFormatted = pieces % 1 === 0 ? String(pieces) : pieces.toFixed(1).replace('.', ',');
     const unitLabel = pluralize(wholePieces, gp.unitNominative, gp.unitGenitive, gp.unitPlural);
 
-    document.getElementById('napoleon-emoji').textContent = gp.emoji || '🍰';
-    document.getElementById('napoleon-count').textContent = `${exactFormatted} ${unitLabel} (по ${kcalPerUnit} ккал)`;
+    byId('napoleon-emoji').textContent = gp.emoji || '🍰';
+    byId('napoleon-count').textContent = `${exactFormatted} ${unitLabel} (по ${kcalPerUnit} ккал)`;
 
     let joke = 'Первая тренировка откроет счёт сожжённым десертам!';
     if (pieces >= 5) {
@@ -952,7 +974,7 @@
     } else if (pieces > 0) {
       joke = 'Десертный счёт открыт — двигаемся к полноценному «Наполеону» без угрызений совести.';
     }
-    document.getElementById('napoleon-joke').textContent = joke;
+    byId('napoleon-joke').textContent = joke;
 
     renderAchievements();
     renderMeasurements();
@@ -1034,7 +1056,7 @@
   }
 
   function renderMetricCharts() {
-    const container = document.getElementById('metrics-charts-list');
+    const container = byId('metrics-charts-list');
     if (!container) return;
 
     const metricDefs = [
@@ -1091,7 +1113,7 @@
 
   function renderMeasurements() {
     renderMetricCharts();
-    const list = document.getElementById('measurements-list');
+    const list = byId('measurements-list');
     if (!list) return;
     if (!state.measurements.length) {
       list.innerHTML = '';
@@ -1115,7 +1137,7 @@
       'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
       'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
     ];
-    document.getElementById('cal-month-label').textContent = `${monthNames[month]} ${year}`;
+    byId('cal-month-label').textContent = `${monthNames[month]} ${year}`;
 
     const firstDay = new Date(year, month, 1);
     const startOffset = (firstDay.getDay() + 6) % 7;
@@ -1127,7 +1149,7 @@
       byDate[h.date].push(h);
     });
 
-    const grid = document.getElementById('calendar-grid');
+    const grid = byId('calendar-grid');
     let html = '';
     for (let i = 0; i < startOffset; i++) html += `<div class="cal-cell empty"></div>`;
 
@@ -1150,8 +1172,8 @@
   }
 
   function openDayDetailModal(isoDate, records) {
-    document.getElementById('modal-day-date').textContent = `Отчёт за ${isoDate}`;
-    document.getElementById('modal-day-body').innerHTML = records
+    byId('modal-day-date').textContent = `Отчёт за ${isoDate}`;
+    byId('modal-day-body').innerHTML = records
       .map((r) => `
         <div class="modal-info-block">
           <div class="modal-block-label">Этап ${r.stage || 1} · ${r.level || 'Опытный'}</div>
@@ -1160,16 +1182,23 @@
         </div>
       `)
       .join('');
-    document.getElementById('modal-day-detail').classList.remove('hidden');
+    byId('modal-day-detail').classList.remove('hidden');
   }
 
   function renderSettings() {
-    document.getElementById('setting-goal-select').value = state.goal;
-    document.getElementById('setting-level-select').value = state.level;
-    document.getElementById('setting-rest-time').value = String(state.settings.restSec);
-    document.getElementById('setting-wakelock').checked = Boolean(state.settings.wakeLock);
-    document.getElementById('setting-sound-enabled').checked = Boolean(state.settings.soundEnabled);
-    document.getElementById('setting-sound-theme').value = state.settings.soundTheme || 'kinetic_chord';
+    const goalCfg = catalog.GOALS[state.goal] || catalog.GOALS.toning;
+    const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
+    const statusEl = byId('settings-current-program-status');
+    if (statusEl) {
+      statusEl.textContent = `Сейчас активно: Этап ${state.stage} · ${goalCfg.shortLabel} · ${lvlCfg.label}`;
+    }
+
+    byId('setting-goal-select').value = state.goal;
+    byId('setting-level-select').value = state.level;
+    byId('setting-rest-time').value = String(state.settings.restSec);
+    byId('setting-wakelock').checked = Boolean(state.settings.wakeLock);
+    byId('setting-sound-enabled').checked = Boolean(state.settings.soundEnabled);
+    byId('setting-sound-theme').value = state.settings.soundTheme || 'kinetic_chord';
   }
 
   function renderAll() {
@@ -1186,7 +1215,11 @@
       btn.classList.toggle('active', btn.dataset.tab === tabName);
     });
     if (tabName === 'analytics') {
-      requestAnimationFrame(() => renderMetricCharts());
+      renderAnalytics();
+    } else if (tabName === 'settings') {
+      renderSettings();
+    } else if (tabName === 'workout') {
+      renderWorkoutTab();
     }
   }
 
@@ -1201,9 +1234,9 @@
       btn.classList.toggle('active', btn.dataset.goal === tempOnboarding.goal);
     });
 
-    document.getElementById('welcome-screen').classList.add('hidden');
-    document.getElementById('main-layout').classList.add('hidden');
-    document.getElementById('onboarding-screen').classList.remove('hidden');
+    byId('welcome-screen').classList.add('hidden');
+    byId('main-layout').classList.add('hidden');
+    byId('onboarding-screen').classList.remove('hidden');
   }
 
   function applyGoalAndLevel(newGoal, newLevel, resetStageByGoal = true) {
@@ -1221,56 +1254,65 @@
     loadLocalState();
     applyProfileTheme();
 
-    document.getElementById('welcome-slogan').textContent =
+    byId('welcome-slogan').textContent =
       profile.welcomeSlogan || `${profile.userName}, это Твой ритм`;
-    document.getElementById('welcome-subtitle').textContent = profile.welcomeSubtitle || '';
-    document.getElementById('topbar-user').textContent = `Профиль: ${profile.userName}`;
+    byId('welcome-subtitle').textContent = profile.welcomeSubtitle || '';
+    byId('topbar-user').textContent = `Профиль: ${profile.userName}`;
 
-    document.getElementById('btn-enter-app').addEventListener('click', () => {
+    byId('btn-enter-app').addEventListener('click', () => {
       playSignal();
       if (!state.onboardingCompleted) {
         openOnboarding();
       } else {
-        document.getElementById('welcome-screen').classList.add('hidden');
-        document.getElementById('main-layout').classList.remove('hidden');
+        byId('welcome-screen').classList.add('hidden');
+        byId('onboarding-screen').classList.add('hidden');
+        byId('main-layout').classList.remove('hidden');
+        renderAll();
       }
     });
 
-    document.querySelectorAll('#onb-level-selector .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        tempOnboarding.level = btn.dataset.level;
-        document.querySelectorAll('#onb-level-selector .seg-btn').forEach((b) => {
-          b.classList.toggle('active', b === btn);
-        });
-      });
-    });
+    // Делегирование кликов в онбординге (уровень и 4 цели)
+    const onboardingEl = byId('onboarding-screen');
+    if (onboardingEl) {
+      onboardingEl.addEventListener('click', (e) => {
+        const levelBtn = e.target.closest('#onb-level-selector .seg-btn');
+        if (levelBtn) {
+          tempOnboarding.level = levelBtn.dataset.level;
+          onboardingEl.querySelectorAll('#onb-level-selector .seg-btn').forEach((b) => {
+            b.classList.toggle('active', b === levelBtn);
+          });
+          return;
+        }
 
-    document.querySelectorAll('.onb-goal-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        tempOnboarding.goal = btn.dataset.goal;
-        document.querySelectorAll('.onb-goal-btn').forEach((b) => {
-          b.classList.toggle('active', b === btn);
-        });
+        const goalBtn = e.target.closest('.onb-goal-btn');
+        if (goalBtn) {
+          tempOnboarding.goal = goalBtn.dataset.goal;
+          onboardingEl.querySelectorAll('.onb-goal-btn').forEach((b) => {
+            b.classList.toggle('active', b === goalBtn);
+          });
+        }
       });
-    });
+    }
 
-    const finishOnbBtn = document.getElementById('btn-finish-onboarding');
+    const finishOnbBtn = byId('btn-finish-onboarding');
     if (finishOnbBtn) {
       finishOnbBtn.addEventListener('click', async () => {
         try {
           applyGoalAndLevel(tempOnboarding.goal, tempOnboarding.level, true);
           state.onboardingCompleted = true;
 
-          document.getElementById('onboarding-screen').classList.add('hidden');
-          document.getElementById('welcome-screen').classList.add('hidden');
-          document.getElementById('main-layout').classList.remove('hidden');
+          byId('onboarding-screen').classList.add('hidden');
+          byId('welcome-screen').classList.add('hidden');
+          byId('main-layout').classList.remove('hidden');
+          switchTab('workout');
 
           renderAll();
           await saveState(true, false);
         } catch (err) {
           console.error('Onboarding finish error:', err);
-          document.getElementById('onboarding-screen').classList.add('hidden');
-          document.getElementById('main-layout').classList.remove('hidden');
+          byId('onboarding-screen').classList.add('hidden');
+          byId('main-layout').classList.remove('hidden');
+          switchTab('workout');
           renderAll();
         }
       });
@@ -1280,45 +1322,60 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    document.getElementById('btn-toggle-exercises').addEventListener('click', () => {
+    byId('btn-toggle-exercises').addEventListener('click', () => {
       exercisesExpanded = !exercisesExpanded;
       renderWorkoutTab();
     });
 
-    document.getElementById('btn-switch-day').addEventListener('click', () => {
+    byId('btn-switch-day').addEventListener('click', async () => {
       state.dayIndex = (state.dayIndex + 1) % 2;
-      saveState(false, false);
+      await saveState(false, false);
       renderWorkoutTab();
     });
 
-    document.getElementById('setting-goal-select').addEventListener('change', async (e) => {
+    const addTestWorkoutBtn = byId('btn-add-test-workout');
+    if (addTestWorkoutBtn) {
+      addTestWorkoutBtn.addEventListener('click', async () => {
+        const data = getCurrentWorkoutData();
+        await recordCompletedWorkout({
+          date: todayIso(),
+          title: `${data.title} (тест)`,
+          stage: state.stage,
+          level: data.lvlCfg.label,
+          durationMin: data.estDurationMin,
+          kcal: data.estKcal
+        });
+      });
+    }
+
+    byId('setting-goal-select').addEventListener('change', async (e) => {
       applyGoalAndLevel(e.target.value, state.level, true);
       await saveState(true, false);
-      renderWorkoutTab();
+      renderAll();
       setFeedback(`Цель обновлена: ${catalog.GOALS[state.goal]?.label}. Тренировка пересобрана.`);
     });
 
-    document.getElementById('setting-level-select').addEventListener('change', async (e) => {
+    byId('setting-level-select').addEventListener('change', async (e) => {
       applyGoalAndLevel(state.goal, e.target.value, false);
       await saveState(true, false);
-      renderWorkoutTab();
+      renderAll();
       setFeedback(`Уровень обновлён: ${catalog.LEVEL_CONFIGS[state.level]?.label}.`);
     });
 
-    document.getElementById('btn-reopen-onboarding').addEventListener('click', () => openOnboarding());
+    byId('btn-reopen-onboarding').addEventListener('click', () => openOnboarding());
 
-    document.getElementById('btn-cycle-stage').addEventListener('click', async () => {
+    byId('btn-cycle-stage').addEventListener('click', async () => {
       state.stage = state.stage >= 3 ? 1 : state.stage + 1;
       state.dayIndex = 0;
       await saveState(true, false);
-      renderWorkoutTab();
+      renderAll();
       setFeedback(`Переключено на Этап ${state.stage}.`);
     });
 
-    document.getElementById('btn-start-warmup').addEventListener('click', () => startSession('warmup'));
-    document.getElementById('btn-start-workout').addEventListener('click', () => startSession('workout'));
+    byId('btn-start-warmup').addEventListener('click', () => startSession('warmup'));
+    byId('btn-start-workout').addEventListener('click', () => startSession('workout'));
 
-    document.getElementById('btn-player-skip').addEventListener('click', () => {
+    byId('btn-player-skip').addEventListener('click', () => {
       if (player.exIndex + 1 < player.exercises.length) {
         player.exIndex += 1;
         player.setIndex = 1;
@@ -1336,30 +1393,30 @@
       }
     });
 
-    document.getElementById('btn-player-close').addEventListener('click', () => finishSession(false));
+    byId('btn-player-close').addEventListener('click', () => finishSession(false));
 
-    document.getElementById('btn-player-pause').addEventListener('click', (e) => {
+    byId('btn-player-pause').addEventListener('click', (e) => {
       player.paused = !player.paused;
       e.target.textContent = player.paused ? 'Продолжить' : 'Пауза';
     });
 
-    document.getElementById('btn-player-primary').addEventListener('click', () => advanceStep());
+    byId('btn-player-primary').addEventListener('click', () => advanceStep());
 
     document.querySelectorAll('.phase-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         player.svgAutoplay = false;
-        document.getElementById('btn-phase-autoplay').classList.remove('active');
+        byId('btn-phase-autoplay').classList.remove('active');
         player.svgPhase = Number(btn.dataset.phase);
         renderPlayerSvg();
       });
     });
 
-    document.getElementById('btn-phase-autoplay').addEventListener('click', (e) => {
+    byId('btn-phase-autoplay').addEventListener('click', (e) => {
       player.svgAutoplay = !player.svgAutoplay;
       e.target.classList.toggle('active', player.svgAutoplay);
     });
 
-    document.getElementById('btn-open-tech-modal').addEventListener('click', () => {
+    byId('btn-open-tech-modal').addEventListener('click', () => {
       const curEx = player.exercises[player.exIndex];
       if (curEx) openExerciseModal(curEx);
     });
@@ -1373,61 +1430,61 @@
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.getElementById(btn.dataset.closeModal).classList.add('hidden');
+        byId(btn.dataset.closeModal).classList.add('hidden');
       });
     });
 
-    document.getElementById('cal-prev').addEventListener('click', () => {
+    byId('cal-prev').addEventListener('click', () => {
       calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
       renderCalendar();
     });
-    document.getElementById('cal-next').addEventListener('click', () => {
+    byId('cal-next').addEventListener('click', () => {
       calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
       renderCalendar();
     });
 
-    document.getElementById('btn-open-measure').addEventListener('click', () => {
-      document.getElementById('modal-measure').classList.remove('hidden');
+    byId('btn-open-measure').addEventListener('click', () => {
+      byId('modal-measure').classList.remove('hidden');
     });
-    document.getElementById('btn-save-measure').addEventListener('click', async () => {
+    byId('btn-save-measure').addEventListener('click', async () => {
       state.measurements.push({
         date: todayIso(),
-        weight: document.getElementById('inp-weight').value,
-        waist: document.getElementById('inp-waist').value,
-        chest: document.getElementById('inp-chest').value,
-        hips: document.getElementById('inp-hips').value
+        weight: byId('inp-weight').value,
+        waist: byId('inp-waist').value,
+        chest: byId('inp-chest').value,
+        hips: byId('inp-hips').value
       });
-      document.getElementById('modal-measure').classList.add('hidden');
+      byId('modal-measure').classList.add('hidden');
       await saveState(true, false);
       renderMeasurements();
     });
 
-    document.getElementById('btn-share-ach-image').addEventListener('click', shareAchievementImage);
-    document.getElementById('btn-download-ach-image').addEventListener('click', downloadAchievementImage);
+    byId('btn-share-ach-image').addEventListener('click', shareAchievementImage);
+    byId('btn-download-ach-image').addEventListener('click', downloadAchievementImage);
 
-    document.getElementById('setting-rest-time').addEventListener('change', (e) => {
+    byId('setting-rest-time').addEventListener('change', (e) => {
       state.settings.restSec = Number(e.target.value);
       saveState(true, false);
     });
-    document.getElementById('setting-wakelock').addEventListener('change', (e) => {
+    byId('setting-wakelock').addEventListener('change', (e) => {
       state.settings.wakeLock = e.target.checked;
       saveState(true, false);
     });
-    document.getElementById('setting-sound-enabled').addEventListener('change', (e) => {
+    byId('setting-sound-enabled').addEventListener('change', (e) => {
       state.settings.soundEnabled = e.target.checked;
       saveState(true, false);
     });
-    document.getElementById('setting-sound-theme').addEventListener('change', (e) => {
+    byId('setting-sound-theme').addEventListener('change', (e) => {
       state.settings.soundTheme = e.target.value;
       saveState(true, false);
       playSignal(e.target.value);
     });
-    document.getElementById('btn-test-sound').addEventListener('click', () => {
-      playSignal(document.getElementById('setting-sound-theme').value);
+    byId('btn-test-sound').addEventListener('click', () => {
+      playSignal(byId('setting-sound-theme').value);
     });
 
-    document.getElementById('btn-sync-now').addEventListener('click', () => saveState(true, true));
-    document.getElementById('btn-export-json').addEventListener('click', exportJsonBackup);
+    byId('btn-sync-now').addEventListener('click', () => saveState(true, true));
+    byId('btn-export-json').addEventListener('click', exportJsonBackup);
 
     renderAll();
     initCloudSync();
