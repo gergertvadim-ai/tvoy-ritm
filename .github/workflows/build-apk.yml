@@ -1,9 +1,18 @@
-name: Build Android APK
+name: Build Personalized APK
 
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Профиль клиента для сборки'
+        required: true
+        default: 'vadim'
+        type: choice
+        options:
+          - vadim
+          - irina
 
 jobs:
   build-apk:
@@ -11,6 +20,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      TARGET_PROFILE: ${{ github.event.inputs.profile || 'vadim' }}
 
     steps:
       - name: Checkout repository
@@ -27,6 +37,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Apply client profile configuration
+        run: |
+          echo "Building for profile: $TARGET_PROFILE"
+          cp "profiles/${TARGET_PROFILE}.js" "www/js/active-profile.js"
+          if [ "$TARGET_PROFILE" = "irina" ]; then
+            sed -i 's/"appId": "[^"]*"/"appId": "ru.tvoyritm.irina"/' capacitor.config.json
+            sed -i 's/"appName": "[^"]*"/"appName": "ТВОЙ РИТМ · Ирина"/' capacitor.config.json
+          else
+            sed -i 's/"appId": "[^"]*"/"appId": "ru.tvoyritm.vadim"/' capacitor.config.json
+            sed -i 's/"appName": "[^"]*"/"appName": "ТВОЙ РИТМ · Вадим"/' capacitor.config.json
+          fi
+
       - name: Install Capacitor dependencies
         run: npm install
 
@@ -34,6 +56,25 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Generate Android launcher icons from www/icons/app-icon.svg
+        run: |
+          sudo apt-get update && sudo apt-get install -y librsvg2-bin
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          declare -A sizes=(
+            ["mipmap-mdpi"]=48
+            ["mipmap-hdpi"]=72
+            ["mipmap-xhdpi"]=96
+            ["mipmap-xxhdpi"]=144
+            ["mipmap-xxxhdpi"]=192
+          )
+          for dir in "${!sizes[@]}"; do
+            px=${sizes[$dir]}
+            mkdir -p "android/app/src/main/res/$dir"
+            rsvg-convert -w "$px" -h "$px" www/icons/app-icon.svg -o "android/app/src/main/res/$dir/ic_launcher.png"
+            cp "android/app/src/main/res/$dir/ic_launcher.png" "android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp "android/app/src/main/res/$dir/ic_launcher.png" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
 
       - name: Build Debug APK
         working-directory: android
@@ -44,5 +85,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tvoy-ritm-debug-apk
+          name: tvoy-ritm-${{ env.TARGET_PROFILE }}-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
