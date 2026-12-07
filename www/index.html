@@ -12,7 +12,7 @@
 <body>
   <div id="app" class="app-shell">
 
-    <!-- ЭКРАН ПРИВЕТСТВИЯ -->
+    <!-- 1. ЧИСТЫЙ ЭКРАН ПРИВЕТСТВИЯ -->
     <section id="welcome-screen" class="welcome-screen">
       <div class="welcome-glow"></div>
       <div class="welcome-inner">
@@ -25,23 +25,8 @@
         <p id="welcome-slogan" class="welcome-slogan">Это Твой ритм</p>
         <p id="welcome-subtitle" class="welcome-subtitle">Персональная система тренировок под твой темп и инвентарь.</p>
 
-        <div class="welcome-cards">
-          <div class="mini-stat-pill">
-            <span class="pill-label">Этапы</span>
-            <span class="pill-val">3 цикла</span>
-          </div>
-          <div class="mini-stat-pill">
-            <span class="pill-label">Уровни</span>
-            <span class="pill-val">Новичок → Эксперт</span>
-          </div>
-          <div class="mini-stat-pill">
-            <span class="pill-label">Синхронизация</span>
-            <span id="welcome-cloud-status" class="pill-val">Облачный сейф</span>
-          </div>
-        </div>
-
         <button id="btn-enter-app" class="btn-primary btn-hero">
-          <span>Войти в тренировку</span>
+          <span>Продолжить</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M5 12h14M13 5l7 7-7 7"/>
           </svg>
@@ -49,9 +34,51 @@
       </div>
     </section>
 
-    <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+    <!-- 2. РАЗОВАЯ НАСТРОЙКА ПРИ ПЕРВОМ ЗАПУСКЕ (ОНБОРДИНГ) -->
+    <section id="onboarding-screen" class="welcome-screen hidden">
+      <div class="welcome-inner">
+        <div class="eyebrow">ПЕРВАЯ НАСТРОЙКА</div>
+        <h2 class="workout-name" style="font-size:26px; margin-bottom:8px;">Подберём программу под тебя</h2>
+        <p class="welcome-subtitle" style="margin-bottom:20px;">
+          Выбери уровень сложности и цель — приложение само определит стартовый этап и тренировочный набор.
+        </p>
+
+        <div class="card" style="padding:14px; margin-bottom:12px;">
+          <div class="section-row">
+            <span class="field-label">1. Уровень сложности</span>
+          </div>
+          <div id="onb-level-selector" class="segmented-control">
+            <button type="button" class="seg-btn" data-level="beginner">Новичок</button>
+            <button type="button" class="seg-btn active" data-level="experienced">Опытный</button>
+            <button type="button" class="seg-btn" data-level="expert">Эксперт</button>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px; margin-bottom:20px;">
+          <div class="section-row">
+            <span class="field-label">2. Цель тренировок</span>
+          </div>
+          <div id="onb-goal-selector" style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn-secondary onb-goal-btn active" data-goal="toning_strength" style="justify-content:flex-start; text-align:left;">
+              ⚡ Тонус, сила и баланс всего тела
+            </button>
+            <button type="button" class="btn-secondary onb-goal-btn" data-goal="strength_base" style="justify-content:flex-start; text-align:left;">
+              🏋️ Силовая база и прогрессия нагрузки
+            </button>
+            <button type="button" class="btn-secondary onb-goal-btn" data-goal="fat_burn" style="justify-content:flex-start; text-align:left;">
+              🔥 Выносливость, темп и расход калорий
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-finish-onboarding" class="btn-primary btn-hero">
+          Собрать мою тренировку
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
     <div id="main-layout" class="main-layout hidden">
-      <!-- Верхняя шапка -->
       <header class="topbar">
         <div class="topbar-left">
           <img src="icons/app-icon.svg" alt="" class="topbar-icon" />
@@ -61,82 +88,59 @@
           </div>
         </div>
         <div class="topbar-right">
-          <span id="cloud-badge" class="cloud-pill" title="Статус облачного сейфа">● Локально</span>
+          <span id="cloud-badge" class="cloud-pill">○ Локально</span>
         </div>
       </header>
 
       <!-- ВКЛАДКА 1: ТРЕНИРОВКА -->
       <main id="tab-workout" class="tab-content active">
-        <!-- Блок выбора этапа и сложности -->
-        <div class="card control-card">
-          <div class="section-row">
-            <span class="field-label">Этап программы</span>
-            <span id="stage-progress-badge" class="badge-lime">Этап 1 из 3</span>
-          </div>
-          <div id="stage-selector" class="segmented-control">
-            <button class="seg-btn active" data-stage="1">1. База</button>
-            <button class="seg-btn" data-stage="2">2. Объём</button>
-            <button class="seg-btn" data-stage="3">3. Плотность</button>
-          </div>
-
-          <div class="section-row mt-14">
-            <span class="field-label">Уровень сложности</span>
-            <span id="level-hint" class="muted-hint">Баланс нагрузки</span>
-          </div>
-          <div id="level-selector" class="segmented-control">
-            <button class="seg-btn" data-level="beginner">Новичок</button>
-            <button class="seg-btn active" data-level="experienced">Опытный</button>
-            <button class="seg-btn" data-level="expert">Эксперт</button>
-          </div>
-        </div>
-
-        <!-- Карточка дня тренировки -->
         <div class="card workout-overview-card">
           <div class="overview-header">
             <div>
-              <div class="eyebrow">СЕГОДНЯ ПО ПЛАНУ</div>
-              <h2 id="workout-title" class="workout-name">Тренировка А · Сила и тонус</h2>
+              <div id="workout-program-meta" class="eyebrow">ЭТАП 1 · ОПЫТНЫЙ · ТОНУС И СИЛА</div>
+              <h2 id="workout-title" class="workout-name">День А · Ноги, грудь и кор</h2>
             </div>
-            <button id="btn-switch-day" class="btn-ghost-sm" title="Переключить день">Сменить день</button>
+            <button id="btn-switch-day" class="btn-ghost-sm" type="button">Сменить день</button>
           </div>
 
-          <!-- Целевые группы мышц всей тренировки -->
           <div class="muscle-focus-box">
             <div class="muscle-focus-title">Целевые группы мышц:</div>
             <div id="workout-muscles" class="muscle-tags"></div>
           </div>
 
-          <!-- Необходимый инвентарь -->
           <div class="gear-box">
             <div class="gear-title">Понадобится инвентарь:</div>
             <div id="workout-gear" class="gear-tags"></div>
           </div>
 
-          <!-- Метрики тренировки -->
           <div class="workout-metrics">
             <div class="metric-item">
-              <span id="metric-exercises" class="metric-val">6</span>
+              <span id="metric-exercises" class="metric-val">5</span>
               <span class="metric-lbl">упражнений</span>
             </div>
             <div class="metric-item">
-              <span id="metric-duration" class="metric-val">~35 мин</span>
+              <span id="metric-duration" class="metric-val">~30 мин</span>
               <span class="metric-lbl">длительность</span>
             </div>
             <div class="metric-item">
-              <span id="metric-kcal" class="metric-val">~290</span>
+              <span id="metric-kcal" class="metric-val">~280</span>
               <span class="metric-lbl">ккал</span>
             </div>
           </div>
 
-          <!-- Список упражнений -->
-          <div id="exercise-preview-list" class="exercise-list"></div>
-
-          <!-- Кнопки запуска -->
-          <div class="start-actions">
-            <button id="btn-start-warmup" class="btn-secondary">
-              🔥 Разминка (5 мин)
+          <!-- Состав упражнений скрыт под кнопку -->
+          <div style="margin-bottom:14px;">
+            <button id="btn-toggle-exercises" class="btn-secondary btn-full" type="button">
+              👁 Смотреть упражнения
             </button>
-            <button id="btn-start-workout" class="btn-primary">
+            <div id="exercise-preview-list" class="exercise-list hidden" style="margin-top:10px; margin-bottom:0;"></div>
+          </div>
+
+          <div class="start-actions">
+            <button id="btn-start-warmup" class="btn-secondary" type="button">
+              🔥 Разминка
+            </button>
+            <button id="btn-start-workout" class="btn-primary" type="button">
               ▶ Начать тренировку
             </button>
           </div>
@@ -145,7 +149,6 @@
 
       <!-- ВКЛАДКА 2: АНАЛИТИКА -->
       <main id="tab-analytics" class="tab-content hidden">
-        <!-- Главный сводный блок + Наполеоны -->
         <div class="card summary-hero-card">
           <div class="eyebrow">ТВОЙ ПРОГРЕСС</div>
           <div class="stats-grid-2">
@@ -159,13 +162,12 @@
             </div>
           </div>
 
-          <!-- Сравнение в тортах Наполеонах -->
           <div id="napoleon-card" class="napoleon-box">
             <div class="napoleon-header">
               <span id="napoleon-emoji" class="napoleon-emoji">🍰</span>
               <div>
                 <div class="napoleon-title">Эквивалент в «Наполеонах»</div>
-                <div id="napoleon-count" class="napoleon-count">0 кусков торта (по 300 ккал)</div>
+                <div id="napoleon-count" class="napoleon-count">0 кусков «Наполеона» (по 430 ккал)</div>
               </div>
             </div>
             <p id="napoleon-joke" class="napoleon-joke">
@@ -174,17 +176,26 @@
           </div>
         </div>
 
-        <!-- Интерактивный календарь -->
+        <!-- Достижения с возможностью поделиться -->
+        <div class="card">
+          <div class="section-row">
+            <h3 class="card-title" style="margin-bottom:0;">Достижения</h3>
+            <span id="achievements-counter" class="badge-lime">0 / 4</span>
+          </div>
+          <div id="achievements-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+        </div>
+
+        <!-- Календарь -->
         <div class="card">
           <div class="section-row">
             <div>
-              <h3 class="card-title">Календарь активности</h3>
+              <h3 class="card-title" style="margin-bottom:2px;">Календарь активности</h3>
               <p class="muted-hint">Нажми на закрашенный день, чтобы открыть отчёт</p>
             </div>
             <div class="cal-nav">
-              <button id="cal-prev" class="icon-btn-sm">‹</button>
+              <button id="cal-prev" class="icon-btn-sm" type="button">‹</button>
               <span id="cal-month-label" class="cal-month">Декабрь</span>
-              <button id="cal-next" class="icon-btn-sm">›</button>
+              <button id="cal-next" class="icon-btn-sm" type="button">›</button>
             </div>
           </div>
           <div class="cal-weekdays">
@@ -196,15 +207,28 @@
         <!-- Замеры тела -->
         <div class="card">
           <div class="section-row">
-            <h3 class="card-title">Замеры тела</h3>
-            <button id="btn-open-measure" class="btn-ghost-sm">+ Добавить замер</button>
+            <h3 class="card-title" style="margin-bottom:0;">Замеры тела</h3>
+            <button id="btn-open-measure" class="btn-ghost-sm" type="button">+ Добавить замер</button>
           </div>
-          <div id="measurements-list" class="measurements-list"></div>
+          <div id="measurements-list" class="measurements-list" style="margin-top:10px;"></div>
         </div>
       </main>
 
       <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
       <main id="tab-settings" class="tab-content hidden">
+        <div class="card">
+          <h3 class="card-title">Программа и сложность</h3>
+          <p id="settings-program-summary" class="setting-desc mb-12">Текущий подбор: Этап 1 · Опытный</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-reopen-onboarding" class="btn-secondary" type="button" style="flex:1;">
+              🎯 Настроить цель и сложность
+            </button>
+            <button id="btn-cycle-stage" class="btn-ghost-sm" type="button">
+              Сменить этап
+            </button>
+          </div>
+        </div>
+
         <div class="card">
           <h3 class="card-title">Таймер и экран</h3>
 
@@ -270,71 +294,65 @@
         <div class="card">
           <h3 class="card-title">Облачный сейф и резервная копия</h3>
           <p id="settings-token-info" class="setting-desc mb-12">Ключ сейфа: —</p>
+          <p id="settings-action-feedback" class="accent-text mb-12" style="font-size:12px; font-weight:700;"></p>
           <div class="backup-actions">
-            <button id="btn-sync-now" class="btn-secondary">☁ Синхронизировать сейчас</button>
-            <button id="btn-export-json" class="btn-ghost-sm">Скачать JSON</button>
+            <button id="btn-sync-now" class="btn-secondary" type="button">☁ Сохранить в облако</button>
+            <button id="btn-export-json" class="btn-ghost-sm" type="button">Экспорт JSON</button>
           </div>
         </div>
       </main>
 
-      <!-- НИЖНЯЯ НАВИГАЦИЯ -->
       <nav class="bottom-nav">
-        <button class="nav-item active" data-tab="workout">
+        <button class="nav-item active" data-tab="workout" type="button">
           <span class="nav-icon">⚡</span>
           <span>Тренировка</span>
         </button>
-        <button class="nav-item" data-tab="analytics">
+        <button class="nav-item" data-tab="analytics" type="button">
           <span class="nav-icon">📊</span>
           <span>Аналитика</span>
         </button>
-        <button class="nav-item" data-tab="settings">
+        <button class="nav-item" data-tab="settings" type="button">
           <span class="nav-icon">⚙️</span>
           <span>Настройки</span>
         </button>
       </nav>
     </div>
 
-    <!-- ПОЛНОЭКРАННЫЙ ПЛЕЕР (РАЗМИНКА / ТРЕНИРОВКА) -->
+    <!-- ПОЛНОЭКРАННЫЙ ПЛЕЕР -->
     <div id="player-overlay" class="player-overlay hidden">
-      <!-- Верхняя панель плеера: слева кнопка ПРОПУСТИТЬ, справа ЗАКРЫТЬ -->
       <div class="player-topbar">
-        <button id="btn-player-skip" class="btn-skip-top">Пропустить ⏭</button>
+        <button id="btn-player-skip" class="btn-skip-top" type="button">Пропустить ⏭</button>
         <div id="player-mode-badge" class="player-badge">ТРЕНИРОВКА</div>
-        <button id="btn-player-close" class="btn-close-top" aria-label="Завершить">✕</button>
+        <button id="btn-player-close" class="btn-close-top" type="button" aria-label="Завершить">✕</button>
       </div>
 
-      <!-- Прогресс-бар -->
       <div class="player-progress-track">
         <div id="player-progress-fill" class="player-progress-fill" style="width: 0%"></div>
       </div>
 
-      <!-- Контент плеера -->
       <div class="player-body">
-        <div id="player-step-meta" class="player-step-meta">Упражнение 1 из 6 · Подход 1 из 3</div>
-        <h2 id="player-title" class="player-exercise-title">Приседания с гантелями</h2>
+        <div id="player-step-meta" class="player-step-meta">Упражнение 1 из 5 · Подход 1 из 4</div>
+        <h2 id="player-title" class="player-exercise-title">Гоблет-приседания с гантелью</h2>
 
-        <!-- Персональная фраза на отдыхе / подготовке -->
         <div id="player-coach-box" class="coach-phrase-box hidden">
           <span class="coach-dot"></span>
           <p id="player-coach-text" class="coach-phrase-text"></p>
         </div>
 
-        <!-- Таймер или целевые повторения -->
         <div class="player-timer-card">
           <div id="player-state-label" class="state-label">ПОДГОТОВКА ПЕРЕД 1-М ПОДХОДОМ</div>
-          <div id="player-timer-display" class="timer-digits">00:30</div>
-          <div id="player-reps-display" class="reps-target hidden">12 повторений · Гантели 10 кг</div>
+          <div id="player-timer-display" class="timer-digits">00:20</div>
+          <div id="player-reps-display" class="reps-target hidden">12–15 повторений</div>
         </div>
 
-        <!-- Блок схемы упражнения (показывается на отдыхе перед 1-м подходом и в работе) -->
         <div id="player-tech-card" class="player-tech-card">
           <div class="tech-card-header">
             <span class="tech-card-title">Техника выполнения (3 фазы)</span>
             <div class="phase-controls">
-              <button class="phase-btn active" data-phase="0">1. Старт</button>
-              <button class="phase-btn" data-phase="1">2. Пик</button>
-              <button class="phase-btn" data-phase="2">3. Фиксация</button>
-              <button id="btn-phase-autoplay" class="phase-auto-btn active" title="Автопереключение фаз">▶ Авто</button>
+              <button class="phase-btn active" data-phase="0" type="button">1. Старт</button>
+              <button class="phase-btn" data-phase="1" type="button">2. Пик</button>
+              <button class="phase-btn" data-phase="2" type="button">3. Фиксация</button>
+              <button id="btn-phase-autoplay" class="phase-auto-btn active" type="button">▶ Авто</button>
             </div>
           </div>
 
@@ -343,11 +361,11 @@
 
           <div class="tech-muscles-row">
             <span class="tech-muscles-label">Работают мышцы:</span>
-            <span id="player-exercise-muscles" class="tech-muscles-val">Квадрицепсы, ягодицы, кор</span>
+            <span id="player-exercise-muscles" class="tech-muscles-val">Квадрицепсы, ягодичные, кор</span>
           </div>
 
           <div class="tech-footer-actions">
-            <button id="btn-open-tech-modal" class="btn-ghost-sm">Подробнее о технике</button>
+            <button id="btn-open-tech-modal" class="btn-ghost-sm" type="button">Подробнее о технике</button>
             <a id="btn-rutube-link" href="https://rutube.ru" target="_blank" rel="noopener noreferrer" class="btn-rutube">
               ▶ Видео на Rutube
             </a>
@@ -355,25 +373,24 @@
         </div>
       </div>
 
-      <!-- Кнопки управления внизу плеера -->
       <div class="player-footer">
-        <button id="btn-player-pause" class="btn-secondary">Пауза</button>
-        <button id="btn-player-primary" class="btn-primary">Начать подход</button>
+        <button id="btn-player-pause" class="btn-secondary" type="button">Пауза</button>
+        <button id="btn-player-primary" class="btn-primary" type="button">Начать подход</button>
       </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: СХЕМА И МЫШЦЫ УПРАЖНЕНИЯ -->
+    <!-- МОДАЛЬНЫЕ ОКНА -->
     <div id="modal-exercise" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-header">
           <h3 id="modal-ex-title" class="modal-title">Название упражнения</h3>
-          <button class="modal-close" data-close-modal="modal-exercise">✕</button>
+          <button class="modal-close" data-close-modal="modal-exercise" type="button">✕</button>
         </div>
 
         <div class="phase-controls mb-10">
-          <button class="modal-phase-btn active" data-mphase="0">1. Положение</button>
-          <button class="modal-phase-btn" data-mphase="1">2. Амплитуда</button>
-          <button class="modal-phase-btn" data-mphase="2">3. Фиксация</button>
+          <button class="modal-phase-btn active" data-mphase="0" type="button">1. Положение</button>
+          <button class="modal-phase-btn" data-mphase="1" type="button">2. Амплитуда</button>
+          <button class="modal-phase-btn" data-mphase="2" type="button">3. Фиксация</button>
         </div>
 
         <div id="modal-svg-stage" class="svg-stage"></div>
@@ -395,23 +412,21 @@
       </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ДЕТАЛИ ДНЯ В КАЛЕНДАРЕ -->
     <div id="modal-day-detail" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-header">
           <h3 id="modal-day-date" class="modal-title">Отчёт за день</h3>
-          <button class="modal-close" data-close-modal="modal-day-detail">✕</button>
+          <button class="modal-close" data-close-modal="modal-day-detail" type="button">✕</button>
         </div>
         <div id="modal-day-body" class="day-detail-body"></div>
       </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ ЗАМЕРА -->
     <div id="modal-measure" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-header">
           <h3 class="modal-title">Новый замер</h3>
-          <button class="modal-close" data-close-modal="modal-measure">✕</button>
+          <button class="modal-close" data-close-modal="modal-measure" type="button">✕</button>
         </div>
         <div class="form-grid">
           <label class="form-field">
@@ -431,7 +446,7 @@
             <input type="number" step="0.5" id="inp-hips" placeholder="98" />
           </label>
         </div>
-        <button id="btn-save-measure" class="btn-primary btn-full mt-14">Сохранить замер</button>
+        <button id="btn-save-measure" class="btn-primary btn-full mt-14" type="button">Сохранить замер</button>
       </div>
     </div>
 
