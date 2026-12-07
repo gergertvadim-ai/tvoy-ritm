@@ -19,14 +19,13 @@
     return {
       'apikey': key,
       'Authorization': `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=minimal'
+      'Content-Type': 'application/json'
     };
   }
 
   async function pullFromCloud() {
     const cfg = getConfig();
-    if (!cfg.enabled) return { status: 'offline' };
+    if (!cfg.enabled) return { status: 'offline', reason: 'Не заданы URL, ключ или токен' };
 
     try {
       const endpoint = `${cfg.url}/rest/v1/ritm_saves?sync_token=eq.${encodeURIComponent(cfg.token)}&select=payload,updated_at`;
@@ -36,7 +35,8 @@
       });
 
       if (!res.ok) {
-        return { status: 'error', code: res.status };
+        const errText = await res.text().catch(() => '');
+        return { status: 'error', code: res.status, message: errText || `HTTP ${res.status}` };
       }
 
       const rows = await res.json();
@@ -50,13 +50,13 @@
         updatedAt: rows[0].updated_at
       };
     } catch (err) {
-      return { status: 'network_error', message: err.message };
+      return { status: 'network_error', message: err.message || 'Ошибка сети' };
     }
   }
 
   async function pushToCloud(stateObj) {
     const cfg = getConfig();
-    if (!cfg.enabled) return { status: 'offline' };
+    if (!cfg.enabled) return { status: 'offline', reason: 'Не заданы URL, ключ или токен' };
 
     try {
       const endpoint = `${cfg.url}/rest/v1/ritm_saves?on_conflict=sync_token`;
@@ -76,12 +76,13 @@
       });
 
       if (!res.ok) {
-        return { status: 'error', code: res.status };
+        const errText = await res.text().catch(() => '');
+        return { status: 'error', code: res.status, message: errText || `HTTP ${res.status}` };
       }
 
       return { status: 'synced', at: new Date().toISOString() };
     } catch (err) {
-      return { status: 'network_error', message: err.message };
+      return { status: 'network_error', message: err.message || 'Ошибка сети' };
     }
   }
 
