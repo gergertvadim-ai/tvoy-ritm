@@ -4,13 +4,14 @@
     welcomeSlogan: 'Это Твой ритм',
     welcomeSubtitle: 'Персональная система тренировок.',
     defaultLevel: 'experienced',
+    defaultGoal: 'toning_strength',
     inventory: ['dumbbells_3_10', 'barbell', 'jump_rope', 'band', 'ankle_weights_1'],
     guiltyPleasure: {
       name: 'торт «Наполеон»',
       unitNominative: 'кусок «Наполеона»',
       unitGenitive: 'куска «Наполеона»',
       unitPlural: 'кусков «Наполеона»',
-      kcalPerUnit: 300,
+      kcalPerUnit: 430,
       emoji: '🍰'
     },
     restPhrases: {
@@ -23,13 +24,20 @@
   const catalog = window.RitmCatalog;
   const cloud = window.RitmCloud;
 
-  // --- СОСТОЯНИЕ ПРИЛОЖЕНИЯ ---
+  const GOAL_LABELS = {
+    toning_strength: 'Тонус и сила',
+    strength_base: 'Силовая база',
+    fat_burn: 'Выносливость и жиросжигание'
+  };
+
   let state = {
+    onboardingCompleted: false,
+    goal: profile.defaultGoal || 'toning_strength',
     stage: 1,
     level: profile.defaultLevel || 'experienced',
     dayIndex: 0,
-    history: [],        // { date: 'YYYY-MM-DD', title, stage, level, durationMin, kcal }
-    measurements: [],   // { date: 'YYYY-MM-DD', weight, waist, chest, hips }
+    history: [],
+    measurements: [],
     settings: {
       restSec: 60,
       wakeLock: true,
@@ -39,16 +47,21 @@
     updatedAt: null
   };
 
+  let tempOnboarding = {
+    level: state.level,
+    goal: state.goal
+  };
+
+  let exercisesExpanded = false;
   let calendarCursor = new Date();
   let wakeLockSentinel = null;
   let audioCtx = null;
 
-  // Состояние плеера
   let player = {
     active: false,
-    mode: 'workout', // 'warmup' | 'workout'
+    mode: 'workout',
     paused: false,
-    phase: 'prepare', // 'prepare' (перед 1-м подходом) | 'work' | 'rest'
+    phase: 'prepare',
     exercises: [],
     exIndex: 0,
     setIndex: 1,
@@ -60,7 +73,6 @@
     svgAutoId: null
   };
 
-  // --- УТИЛИТЫ ---
   function todayIso() {
     const d = new Date();
     const y = d.getFullYear();
@@ -90,7 +102,31 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
-  // --- СИНТЕЗАТОР ДИНАМИЧНЫХ ЗВУКОВ (WEB AUDIO API) ---
+  function setFeedback(msg) {
+    const el = document.getElementById('settings-action-feedback');
+    if (el) el.textContent = msg;
+  }
+
+  // Автоматический подбор этапа и тренировочного дня по цели и уровню
+  function autoSelectProgram(goal, level) {
+    let stage = 1;
+    let dayIndex = 0;
+
+    if (goal === 'strength_base') {
+      stage = level === 'beginner' ? 1 : 2;
+      dayIndex = 1;
+    } else if (goal === 'fat_burn') {
+      stage = level === 'expert' ? 3 : 2;
+      dayIndex = 0;
+    } else {
+      stage = level === 'expert' ? 2 : 1;
+      dayIndex = 0;
+    }
+
+    return { stage, dayIndex };
+  }
+
+  // --- ЗВУК ---
   function playSignal(themeOverride) {
     if (!state.settings.soundEnabled && !themeOverride) return;
     const theme = themeOverride || state.settings.soundTheme || 'kinetic_chord';
@@ -105,7 +141,6 @@
       }
 
       const now = audioCtx.currentTime;
-
       const playTone = (freq, startOffset, duration, type = 'triangle', peakGain = 0.22) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -121,29 +156,24 @@
       };
 
       if (theme === 'kinetic_chord') {
-        // Энергичный спортивный аккорд (Ми-Соль#-Си-Ми)
         playTone(329.63, 0.00, 0.22, 'triangle', 0.2);
         playTone(415.30, 0.08, 0.24, 'triangle', 0.2);
         playTone(493.88, 0.16, 0.26, 'triangle', 0.22);
         playTone(659.25, 0.24, 0.42, 'sine', 0.26);
       } else if (theme === 'arena_gong') {
-        // Глубокий спортивный гонг
         playTone(196.00, 0.00, 0.65, 'sine', 0.3);
         playTone(392.00, 0.00, 0.55, 'triangle', 0.16);
         playTone(587.33, 0.02, 0.40, 'sine', 0.12);
       } else if (theme === 'double_pulse') {
-        // Чёткий двойной ритм-импульс
         playTone(523.25, 0.00, 0.14, 'sawtooth', 0.14);
         playTone(783.99, 0.00, 0.14, 'sine', 0.2);
         playTone(523.25, 0.20, 0.18, 'sawtooth', 0.16);
         playTone(1046.50, 0.20, 0.30, 'sine', 0.24);
       } else if (theme === 'cyber_rise') {
-        // Восходящий энерго-импульс
         [330, 440, 554.37, 659.25, 880].forEach((f, idx) => {
           playTone(f, idx * 0.065, 0.22, 'triangle', 0.18);
         });
       } else {
-        // Классический двойной сигнал
         playTone(880, 0.00, 0.16, 'sine', 0.22);
         playTone(880, 0.22, 0.22, 'sine', 0.22);
       }
@@ -152,7 +182,7 @@
     }
   }
 
-  // --- НЕГАСНУЩИЙ ЭКРАН (WAKE LOCK) ДЛЯ РАЗМИНКИ И ТРЕНИРОВКИ ---
+  // --- WAKE LOCK ---
   async function updateWakeLock(shouldKeepAwake) {
     if (!('wakeLock' in navigator)) return;
     try {
@@ -178,7 +208,7 @@
     }
   });
 
-  // --- ХРАНЕНИЕ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ---
+  // --- ЛОКАЛЬНОЕ И ОБЛАЧНОЕ ХРАНЕНИЕ ---
   function loadLocalState() {
     try {
       const raw = localStorage.getItem(cloud.STORAGE_KEY);
@@ -191,16 +221,16 @@
         };
       }
     } catch (e) {
-      console.warn('Failed to parse local state:', e);
+      console.warn('Local state parse failed:', e);
     }
   }
 
-  async function saveState(syncRemote = true) {
+  async function saveState(syncRemote = true, showManualStatus = false) {
     state.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(cloud.STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
-      console.warn('LocalStorage save failed:', e);
+      console.warn('LocalStorage error:', e);
     }
 
     if (syncRemote && cloud) {
@@ -208,23 +238,26 @@
       const res = await cloud.pushToCloud(state);
       if (res.status === 'synced') {
         setCloudStatus('Облако синхронизировано', true);
+        if (showManualStatus) setFeedback('Данные успешно сохранены в облачный сейф Supabase.');
       } else if (res.status === 'offline') {
         setCloudStatus('Локально', false);
+        if (showManualStatus) setFeedback('Облако не настроено, сохранено только на устройстве.');
       } else {
-        setCloudStatus('Ошибка сети (сохранено локально)', false);
+        setCloudStatus('Ошибка облака', false);
+        if (showManualStatus) {
+          setFeedback(`Не удалось отправить в облако (${res.message || res.code || 'проверьте таблицу ritm_saves и RLS'}).`);
+        }
       }
+    } else if (showManualStatus) {
+      setFeedback('Сохранено локально.');
     }
   }
 
   function setCloudStatus(text, isSynced) {
     const badge = document.getElementById('cloud-badge');
-    const welcomeBadge = document.getElementById('welcome-cloud-status');
     if (badge) {
       badge.textContent = (isSynced ? '● ' : '○ ') + text;
       badge.classList.toggle('synced', Boolean(isSynced));
-    }
-    if (welcomeBadge) {
-      welcomeBadge.textContent = text;
     }
   }
 
@@ -234,22 +267,20 @@
     const tokenInfo = document.getElementById('settings-token-info');
     if (tokenInfo) {
       tokenInfo.textContent = cfg.enabled
-        ? `Ключ сейфа: ${cfg.token} · Supabase подключён`
-        : 'Облачный сейф не настроен (работает локально)';
+        ? `Ключ сейфа: ${cfg.token}`
+        : 'Облачный сейф не настроен';
     }
 
     if (!cfg.enabled) {
-      setCloudStatus('Локальный режим', false);
+      setCloudStatus('Локально', false);
       return;
     }
 
-    setCloudStatus('Проверка облака...', false);
     const remote = await cloud.pullFromCloud();
     if (remote.status === 'ok' && remote.payload) {
       const remoteDate = remote.payload.updatedAt ? new Date(remote.payload.updatedAt).getTime() : 0;
       const localDate = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
 
-      // Восстанавливаем из облака, если локальный кэш пустой или облако новее
       if (!state.updatedAt || remoteDate > localDate) {
         state = {
           ...state,
@@ -261,13 +292,40 @@
       }
       setCloudStatus('Облако синхронизировано', true);
     } else if (remote.status === 'empty') {
-      await saveState(true);
+      await saveState(true, false);
     } else {
-      setCloudStatus('Оффлайн-режим', false);
+      setCloudStatus('Оффлайн', false);
     }
   }
 
-  // --- РЕНДЕР ПРОГРАММЫ ТРЕНИРОВКИ ---
+  // Надёжный экспорт JSON в WebView / браузере
+  function exportJsonBackup() {
+    const jsonStr = JSON.stringify(state, null, 2);
+    const filename = `tvoy-ritm-${profile.id || 'backup'}-${todayIso()}.json`;
+
+    try {
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setFeedback(`Файл ${filename} сформирован для скачивания.`);
+    } catch (e) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr).then(() => {
+          setFeedback('Скачивание в WebView ограничено — JSON скопирован в буфер обмена.');
+        }).catch(() => {
+          setFeedback('Не удалось выгрузить файл в этом WebView.');
+        });
+      }
+    }
+  }
+
+  // --- ПРОГРАММА ТРЕНИРОВКИ ---
   function getCurrentWorkoutData() {
     const stageObj = catalog.STAGE_PROGRAMS[state.stage] || catalog.STAGE_PROGRAMS[1];
     const dayObj = stageObj.days[state.dayIndex % stageObj.days.length];
@@ -284,7 +342,8 @@
       });
     });
 
-    const estKcal = Math.round(resolvedExercises.length * lvlCfg.kcalPerExercise);
+    const goalMult = state.goal === 'fat_burn' ? 1.15 : 1.0;
+    const estKcal = Math.round(resolvedExercises.length * lvlCfg.kcalPerExercise * goalMult);
     const estDurationMin = Math.round(resolvedExercises.length * (lvlCfg.sets * 1.45));
 
     return {
@@ -300,28 +359,17 @@
 
   function renderWorkoutTab() {
     const data = getCurrentWorkoutData();
+    const goalLabel = GOAL_LABELS[state.goal] || GOAL_LABELS.toning_strength;
 
-    document.getElementById('stage-progress-badge').textContent = `Этап ${state.stage} из 3`;
-    document.querySelectorAll('#stage-selector .seg-btn').forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.stage) === state.stage);
-    });
-
-    document.getElementById('level-hint').textContent = data.lvlCfg.hint;
-    document.querySelectorAll('#level-selector .seg-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.level === state.level);
-    });
-
+    document.getElementById('workout-program-meta').textContent =
+      `ЭТАП ${state.stage} · ${data.lvlCfg.label.toUpperCase()} · ${goalLabel.toUpperCase()}`;
     document.getElementById('workout-title').textContent = data.dayObj.title;
 
-    // Целевые группы мышц всей тренировки
-    const musclesEl = document.getElementById('workout-muscles');
-    musclesEl.innerHTML = data.dayObj.musclesSummary
+    document.getElementById('workout-muscles').innerHTML = data.dayObj.musclesSummary
       .map((m) => `<span class="tag-chip">${m}</span>`)
       .join('');
 
-    // Необходимый инвентарь
-    const gearEl = document.getElementById('workout-gear');
-    gearEl.innerHTML = data.gearList
+    document.getElementById('workout-gear').innerHTML = data.gearList
       .map((g) => `<span class="gear-chip">${g}</span>`)
       .join('');
 
@@ -329,7 +377,11 @@
     document.getElementById('metric-duration').textContent = `~${data.estDurationMin} мин`;
     document.getElementById('metric-kcal').textContent = `~${data.estKcal}`;
 
+    const toggleBtn = document.getElementById('btn-toggle-exercises');
     const listEl = document.getElementById('exercise-preview-list');
+    toggleBtn.textContent = exercisesExpanded ? '🙈 Скрыть упражнения' : '👁 Смотреть упражнения';
+    listEl.classList.toggle('hidden', !exercisesExpanded);
+
     listEl.innerHTML = data.exercises
       .map((ex, idx) => `
         <div class="exercise-row" data-ex-id="${ex.id}">
@@ -349,9 +401,110 @@
         if (ex) openExerciseModal(ex);
       });
     });
+
+    const progSummary = document.getElementById('settings-program-summary');
+    if (progSummary) {
+      progSummary.textContent = `Текущий подбор: Этап ${state.stage} · ${data.lvlCfg.label} · ${goalLabel}`;
+    }
   }
 
-  // --- МОДАЛЬНОЕ ОКНО СХЕМЫ УПРАЖНЕНИЯ ---
+  // --- ДОСТИЖЕНИЯ И ШЕРИНГ ---
+  function getAchievementsList() {
+    const totalWorkouts = state.history.length;
+    const totalKcal = state.history.reduce((sum, item) => sum + (Number(item.kcal) || 0), 0);
+    const gp = profile.guiltyPleasure || { kcalPerUnit: 430, unitNominative: 'кусок «Наполеона»' };
+    const pieces = totalKcal / (gp.kcalPerUnit || 430);
+
+    return [
+      {
+        id: 'first_step',
+        title: 'Первый шаг',
+        desc: 'Выполнить первую тренировку в своём ритме',
+        unlocked: totalWorkouts >= 1,
+        shareText: `${profile.userName} выполнил первую тренировку в приложении «ТВОЙ РИТМ»! Старт дан 💪`
+      },
+      {
+        id: 'three_pack',
+        title: 'В ритме недели',
+        desc: 'Завершить 3 тренировки',
+        unlocked: totalWorkouts >= 3,
+        shareText: `Уже ${totalWorkouts} тренировки в «ТВОЙ РИТМ»! Движение закрепляется в привычке 🔥`
+      },
+      {
+        id: 'napoleon_hunter',
+        title: 'Сладкий баланс',
+        desc: `Сжечь эквивалент хотя бы 1 ${gp.unitGenitive || 'куска «Наполеона»'}`,
+        unlocked: pieces >= 1,
+        shareText: `В «ТВОЙ РИТМ» сожжено ${totalKcal} ккал — это уже ${pieces.toFixed(1).replace('.', ',')} ${gp.unitGenitive || 'куска «Наполеона»'}! 🍰⚡`
+      },
+      {
+        id: 'stage_explorer',
+        title: 'Новые горизонты',
+        desc: 'Дойти до 2-го или 3-го этапа программы',
+        unlocked: state.stage >= 2 || totalWorkouts >= 6,
+        shareText: `Прогрессирую в «ТВОЙ РИТМ»: уже Этап ${state.stage} (${catalog.LEVEL_CONFIGS[state.level]?.label || 'Опытный'})! 🚀`
+      }
+    ];
+  }
+
+  async function shareAchievement(ach) {
+    const text = ach.shareText;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: 'ТВОЙ РИТМ · Достижение',
+          text
+        });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        alert(`Текст достижения скопирован — можно вставить в соцсети или мессенджер:\n\n${text}`);
+        return;
+      }
+    } catch (e) {
+      console.warn('Clipboard error:', e);
+    }
+    prompt('Скопируй текст для публикации:', text);
+  }
+
+  function renderAchievements() {
+    const list = document.getElementById('achievements-list');
+    const counter = document.getElementById('achievements-counter');
+    if (!list || !counter) return;
+
+    const items = getAchievementsList();
+    const unlockedCount = items.filter((i) => i.unlocked).length;
+    counter.textContent = `${unlockedCount} / ${items.length}`;
+
+    list.innerHTML = items.map((ach, idx) => `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-elevated); border:1px solid ${ach.unlocked ? 'var(--border-accent)' : 'var(--border-subtle)'}; border-radius:12px; padding:11px 12px; opacity:${ach.unlocked ? '1' : '0.65'};">
+        <div>
+          <div style="font-size:14px; font-weight:800; color:${ach.unlocked ? 'var(--accent-lime)' : 'var(--text-primary)'};">
+            ${ach.unlocked ? '🏆' : '🔒'} ${ach.title}
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${ach.desc}</div>
+        </div>
+        <button class="btn-ghost-sm btn-share-ach" data-ach-idx="${idx}" type="button">
+          Поделиться
+        </button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.btn-share-ach').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ach = items[Number(btn.dataset.achIdx)];
+        if (ach) shareAchievement(ach);
+      });
+    });
+  }
+
+  // --- МОДАЛЬНОЕ ОКНО СХЕМЫ ---
   let activeModalExercise = null;
   let activeModalPhase = 0;
 
@@ -377,12 +530,11 @@
     });
   }
 
-  // --- ЛОГИЧНЫЕ ПЕРСОНАЛЬНЫЕ ФРАЗЫ НА ПЕРЕРЫВАХ ---
+  // --- ФРАЗЫ НА ПЕРЕРЫВАХ ---
   function buildCoachPhrase(contextType) {
     const phrases = profile.restPhrases || {};
     const curEx = player.exercises[player.exIndex];
     const prevEx = player.exIndex > 0 ? player.exercises[player.exIndex - 1] : null;
-    const nextEx = player.exercises[player.exIndex + 1] || null;
     const remaining = Math.max(1, player.totalSets - player.setIndex + 1);
     const setsWord = pluralize(remaining, 'подход', 'подхода', 'подходов');
 
@@ -398,12 +550,12 @@
     return template
       .replace(/\{currentExercise\}/g, curEx ? curEx.name : '')
       .replace(/\{prevExercise\}/g, prevEx ? prevEx.name : '')
-      .replace(/\{nextExercise\}/g, curEx ? curEx.name : (nextEx ? nextEx.name : ''))
+      .replace(/\{nextExercise\}/g, curEx ? curEx.name : '')
       .replace(/\{remaining\}/g, String(remaining))
       .replace(/\{setsWord\}/g, setsWord);
   }
 
-  // --- ПЛЕЕР РАЗМИНКИ И ТРЕНИРОВКИ ---
+  // --- ПЛЕЕР ---
   function startSession(mode) {
     clearInterval(player.timerId);
     clearInterval(player.svgAutoId);
@@ -425,14 +577,13 @@
     } else {
       player.exercises = workoutData.exercises;
       player.totalSets = workoutData.lvlCfg.sets;
-      // Перед первым подходом сразу открываем окно подготовки/отдыха со схемой!
       player.phase = 'prepare';
       player.secondsLeft = 20;
     }
 
     document.getElementById('player-overlay').classList.remove('hidden');
     document.getElementById('player-mode-badge').textContent =
-      mode === 'warmup' ? 'РАЗМИНКА · 5 МИН' : `ЭТАП ${state.stage} · ${workoutData.lvlCfg.label.toUpperCase()}`;
+      mode === 'warmup' ? 'РАЗМИНКА' : `ЭТАП ${state.stage} · ${workoutData.lvlCfg.label.toUpperCase()}`;
 
     updateWakeLock(true);
     playSignal();
@@ -482,7 +633,6 @@
   }
 
   function advanceStep() {
-    // Разминка
     if (player.mode === 'warmup') {
       if (player.exIndex + 1 < player.exercises.length) {
         player.exIndex += 1;
@@ -495,7 +645,6 @@
       return;
     }
 
-    // Основная тренировка
     if (player.phase === 'prepare') {
       playSignal();
       beginWorkSet();
@@ -508,13 +657,11 @@
       const restDuration = Math.max(15, Math.round(state.settings.restSec * lvlCfg.restMultiplier));
 
       if (player.setIndex < player.totalSets) {
-        // Отдых между подходами текущего упражнения
         player.setIndex += 1;
         player.phase = 'rest';
         player.secondsLeft = restDuration;
         renderPlayer('betweenSets');
       } else if (player.exIndex + 1 < player.exercises.length) {
-        // Переход к следующему упражнению -> подготовка перед 1-м подходом нового упражнения!
         player.exIndex += 1;
         player.setIndex = 1;
         player.phase = 'prepare';
@@ -578,7 +725,6 @@
       repsDisplay.classList.add('hidden');
       primaryBtn.textContent = 'Следующий блок ➔';
     } else if (player.phase === 'prepare') {
-      // Перед первым подходом: показываем схему и персональную подсказку
       const ctx = phraseContext || (player.exIndex === 0 ? 'beforeFirstSet' : 'beforeNextExercise');
       coachText.textContent = buildCoachPhrase(ctx);
       coachBox.classList.remove('hidden');
@@ -600,7 +746,6 @@
       repsDisplay.textContent = `Далее: подход ${player.setIndex} из ${player.totalSets} (${lvlCfg.reps})`;
       primaryBtn.textContent = '▶ Начать подход сейчас';
     } else {
-      // Фаза работы
       coachBox.classList.add('hidden');
       stateLabel.textContent = `РАБОТА · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
       timerDisplay.classList.add('hidden');
@@ -631,13 +776,13 @@
         kcal: data.estKcal
       });
       state.dayIndex = (state.dayIndex + 1) % data.stageObj.days.length;
-      await saveState(true);
+      await saveState(true, false);
       renderAll();
       switchTab('analytics');
     }
   }
 
-  // --- АНАЛИТИКА, КАЛЕНДАРЬ И «НАПОЛЕОНЫ» ---
+  // --- АНАЛИТИКА ---
   function renderAnalytics() {
     const totalWorkouts = state.history.length;
     const totalKcal = state.history.reduce((acc, item) => acc + (Number(item.kcal) || 0), 0);
@@ -649,30 +794,30 @@
       unitNominative: 'кусок «Наполеона»',
       unitGenitive: 'куска «Наполеона»',
       unitPlural: 'кусков «Наполеона»',
-      kcalPerUnit: 300,
+      kcalPerUnit: 430,
       emoji: '🍰'
     };
 
-    const pieces = totalKcal / (gp.kcalPerUnit || 300);
+    const kcalPerUnit = gp.kcalPerUnit || 430;
+    const pieces = totalKcal / kcalPerUnit;
     const wholePieces = Math.floor(pieces);
     const exactFormatted = pieces % 1 === 0 ? String(pieces) : pieces.toFixed(1).replace('.', ',');
     const unitLabel = pluralize(wholePieces, gp.unitNominative, gp.unitGenitive, gp.unitPlural);
 
     document.getElementById('napoleon-emoji').textContent = gp.emoji || '🍰';
-    document.getElementById('napoleon-count').textContent = `${exactFormatted} ${unitLabel} (по ${gp.kcalPerUnit} ккал)`;
+    document.getElementById('napoleon-count').textContent = `${exactFormatted} ${unitLabel} (по ${kcalPerUnit} ккал)`;
 
     let joke = 'Первая тренировка откроет счёт сожжённым десертам!';
-    if (pieces >= 10) {
-      joke = `Целая кондитерская нейтрализована! Можно смело смотреть в сторону десертной витрины без угрызений совести.`;
-    } else if (pieces >= 5) {
-      joke = `Полторта уже сгорело в топке метаболизма. Отличный запас прочности!`;
+    if (pieces >= 6) {
+      joke = `Целый слоёный шедевр уже превратился в рабочую энергию — можно смело смотреть на витрину!`;
     } else if (pieces >= 2) {
-      joke = `Уже больше двух кусков «Наполеона» переработано в чистую энергию и тонус.`;
+      joke = `Уже больше двух кусков «Наполеона» отработано в зале. Темп отличный!`;
     } else if (pieces > 0) {
-      joke = `Сладкий счёт открыт! Ещё немного — и целый кусок торта официально отработан.`;
+      joke = `Десертный счёт открыт — двигаемся к полноценному «Наполеону» без угрызений совести.`;
     }
     document.getElementById('napoleon-joke').textContent = joke;
 
+    renderAchievements();
     renderCalendar();
     renderMeasurements();
   }
@@ -687,7 +832,7 @@
     document.getElementById('cal-month-label').textContent = `${monthNames[month]} ${year}`;
 
     const firstDay = new Date(year, month, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7; // Пн = 0
+    const startOffset = (firstDay.getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     const byDate = {};
@@ -775,20 +920,72 @@
     });
   }
 
-  // --- ИНИЦИАЛИЗАЦИЯ И СОБЫТИЯ ---
+  function openOnboarding() {
+    tempOnboarding.level = state.level;
+    tempOnboarding.goal = state.goal;
+
+    document.querySelectorAll('#onb-level-selector .seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.level === tempOnboarding.level);
+    });
+    document.querySelectorAll('.onb-goal-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.goal === tempOnboarding.goal);
+    });
+
+    document.getElementById('welcome-screen').classList.add('hidden');
+    document.getElementById('main-layout').classList.add('hidden');
+    document.getElementById('onboarding-screen').classList.remove('hidden');
+  }
+
   function init() {
     loadLocalState();
 
-    // Персонализация приветствия
     document.getElementById('welcome-slogan').textContent =
       profile.welcomeSlogan || `${profile.userName}, это Твой ритм`;
     document.getElementById('welcome-subtitle').textContent = profile.welcomeSubtitle || '';
     document.getElementById('topbar-user').textContent = `Профиль: ${profile.userName}`;
 
+    // Кнопка на стартовом экране
     document.getElementById('btn-enter-app').addEventListener('click', () => {
-      document.getElementById('welcome-screen').classList.add('hidden');
-      document.getElementById('main-layout').classList.remove('hidden');
       playSignal();
+      if (!state.onboardingCompleted) {
+        openOnboarding();
+      } else {
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('main-layout').classList.remove('hidden');
+      }
+    });
+
+    // Выбор в онбординге
+    document.querySelectorAll('#onb-level-selector .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tempOnboarding.level = btn.dataset.level;
+        document.querySelectorAll('#onb-level-selector .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+    });
+
+    document.querySelectorAll('.onb-goal-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tempOnboarding.goal = btn.dataset.goal;
+        document.querySelectorAll('.onb-goal-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+    });
+
+    document.getElementById('btn-finish-onboarding').addEventListener('click', async () => {
+      state.level = tempOnboarding.level;
+      state.goal = tempOnboarding.goal;
+      const autoPick = autoSelectProgram(state.goal, state.level);
+      state.stage = autoPick.stage;
+      state.dayIndex = autoPick.dayIndex;
+      state.onboardingCompleted = true;
+
+      document.getElementById('onboarding-screen').classList.add('hidden');
+      document.getElementById('main-layout').classList.remove('hidden');
+      await saveState(true, false);
+      renderAll();
     });
 
     // Навигация
@@ -796,37 +993,37 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Этапы и уровни сложности
-    document.querySelectorAll('#stage-selector .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.stage = Number(btn.dataset.stage);
-        saveState(true);
-        renderWorkoutTab();
-      });
-    });
-
-    document.querySelectorAll('#level-selector .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.level = btn.dataset.level;
-        saveState(true);
-        renderWorkoutTab();
-      });
+    // Сворачивание списка упражнений
+    document.getElementById('btn-toggle-exercises').addEventListener('click', () => {
+      exercisesExpanded = !exercisesExpanded;
+      renderWorkoutTab();
     });
 
     document.getElementById('btn-switch-day').addEventListener('click', () => {
       const stageObj = catalog.STAGE_PROGRAMS[state.stage] || catalog.STAGE_PROGRAMS[1];
       state.dayIndex = (state.dayIndex + 1) % stageObj.days.length;
-      saveState(false);
+      saveState(false, false);
       renderWorkoutTab();
     });
 
-    // Старт разминки / тренировки
+    // Настройки программы
+    document.getElementById('btn-reopen-onboarding').addEventListener('click', () => {
+      openOnboarding();
+    });
+
+    document.getElementById('btn-cycle-stage').addEventListener('click', async () => {
+      state.stage = state.stage >= 3 ? 1 : state.stage + 1;
+      state.dayIndex = 0;
+      await saveState(true, false);
+      renderWorkoutTab();
+      setFeedback(`Переключено на Этап ${state.stage}.`);
+    });
+
+    // Плеер
     document.getElementById('btn-start-warmup').addEventListener('click', () => startSession('warmup'));
     document.getElementById('btn-start-workout').addEventListener('click', () => startSession('workout'));
 
-    // Управление плеером
     document.getElementById('btn-player-skip').addEventListener('click', () => {
-      // Пропустить текущее упражнение целиком
       if (player.exIndex + 1 < player.exercises.length) {
         player.exIndex += 1;
         player.setIndex = 1;
@@ -844,20 +1041,15 @@
       }
     });
 
-    document.getElementById('btn-player-close').addEventListener('click', () => {
-      finishSession(false);
-    });
+    document.getElementById('btn-player-close').addEventListener('click', () => finishSession(false));
 
     document.getElementById('btn-player-pause').addEventListener('click', (e) => {
       player.paused = !player.paused;
       e.target.textContent = player.paused ? 'Продолжить' : 'Пауза';
     });
 
-    document.getElementById('btn-player-primary').addEventListener('click', () => {
-      advanceStep();
-    });
+    document.getElementById('btn-player-primary').addEventListener('click', () => advanceStep());
 
-    // Переключение фаз SVG-схемы в плеере
     document.querySelectorAll('.phase-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         player.svgAutoplay = false;
@@ -877,7 +1069,6 @@
       if (curEx) openExerciseModal(curEx);
     });
 
-    // Переключение фаз в модальном окне
     document.querySelectorAll('.modal-phase-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeModalPhase = Number(btn.dataset.mphase);
@@ -885,14 +1076,12 @@
       });
     });
 
-    // Закрытие всех модалок
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.getElementById(btn.dataset.closeModal).classList.add('hidden');
       });
     });
 
-    // Календарь
     document.getElementById('cal-prev').addEventListener('click', () => {
       calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
       renderCalendar();
@@ -902,7 +1091,6 @@
       renderCalendar();
     });
 
-    // Замеры
     document.getElementById('btn-open-measure').addEventListener('click', () => {
       document.getElementById('modal-measure').classList.remove('hidden');
     });
@@ -915,42 +1103,33 @@
         hips: document.getElementById('inp-hips').value
       });
       document.getElementById('modal-measure').classList.add('hidden');
-      await saveState(true);
+      await saveState(true, false);
       renderMeasurements();
     });
 
-    // Настройки
     document.getElementById('setting-rest-time').addEventListener('change', (e) => {
       state.settings.restSec = Number(e.target.value);
-      saveState(true);
+      saveState(true, false);
     });
     document.getElementById('setting-wakelock').addEventListener('change', (e) => {
       state.settings.wakeLock = e.target.checked;
-      saveState(true);
+      saveState(true, false);
     });
     document.getElementById('setting-sound-enabled').addEventListener('change', (e) => {
       state.settings.soundEnabled = e.target.checked;
-      saveState(true);
+      saveState(true, false);
     });
     document.getElementById('setting-sound-theme').addEventListener('change', (e) => {
       state.settings.soundTheme = e.target.value;
-      saveState(true);
+      saveState(true, false);
       playSignal(e.target.value);
     });
     document.getElementById('btn-test-sound').addEventListener('click', () => {
       playSignal(document.getElementById('setting-sound-theme').value);
     });
 
-    document.getElementById('btn-sync-now').addEventListener('click', () => saveState(true));
-    document.getElementById('btn-export-json').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `tvoy-ritm-${profile.id || 'backup'}-${todayIso()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+    document.getElementById('btn-sync-now').addEventListener('click', () => saveState(true, true));
+    document.getElementById('btn-export-json').addEventListener('click', exportJsonBackup);
 
     renderAll();
     initCloudSync();
