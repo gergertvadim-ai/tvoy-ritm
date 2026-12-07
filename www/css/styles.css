@@ -1250,3 +1250,33 @@ input:checked + .slider:before {
   cursor: pointer;
   touch-action: manipulation;
 }
+
+/* АКТИВНОЕ СОСТОЯНИЕ ВЫБРАННОЙ ЦЕЛИ В ОНБОРДИНГЕ */
+#onb-goal-selector .onb-goal-btn.active,
+#onb-goal-selector .goal-card.active,
+#onb-goal-selector button.active,
+.onb-goal-btn.active,
+.goal-card.active {
+  border-color: var(--accent-lime) !important;
+  background: rgba(200, 255, 0, 0.16) !important;
+  box-shadow: 0 0 0 1.5px var(--accent-lime), 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary) !important;
+  transform: translateY(-1px);
+}
+
+:root[data-theme="female"] #onb-goal-selector .onb-goal-btn.active,
+:root[data-theme="female"] #onb-goal-selector .goal-card.active,
+:root[data-theme="female"] #onb-goal-selector button.active,
+:root[data-theme="female"] .onb-goal-btn.active,
+:root[data-theme="female"] .goal-card.active {
+  border-color: var(--accent-lime) !important;
+  background: var(--accent-lime-dim) !important;
+  box-shadow: 0 0 0 1.5px var(--accent-lime), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.exercise-row-weight {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-coral);
+}
