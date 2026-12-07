@@ -6,7 +6,8 @@ window.RITM_PROFILE = {
   gender: 'female',
   welcomeSlogan: 'Ирина, это Твой ритм',
   welcomeSubtitle: 'Бережная энергия, тонус и уверенность в каждом движении.',
-  defaultLevel: 'beginner', // 'beginner' | 'experienced' | 'expert'
+  defaultLevel: 'beginner',
+  defaultGoal: 'toning_strength',
 
   inventory: ['dumbbells_3_10', 'barbell', 'jump_rope', 'band', 'ankle_weights_1'],
 
@@ -15,13 +16,13 @@ window.RITM_PROFILE = {
     unitNominative: 'кусок «Наполеона»',
     unitGenitive: 'куска «Наполеона»',
     unitPlural: 'кусков «Наполеона»',
-    kcalPerUnit: 300,
+    kcalPerUnit: 430,
     emoji: '🍰'
   },
 
   cloud: {
-    supabaseUrl: 'https://vocynzrxffujhuwuwaoz.supabase.co/rest/v1/',      // Тот же Project URL из Supabase
-    supabaseAnonKey: 'sb_publishable_dYdq1rGdxc54dBFoSY5PIg_E2HXe1J1',  // Тот же anon public key
+    supabaseUrl: 'https://vocynzrxffujhuwuwaoz.supabase.co',
+    supabasePublishableKey: 'sb_publishable_dYdq1rGdxc54dBFoSY5PIg_E2HXe1J1',
     syncToken: 'RTM-IRN-5174-K9P3'
   },
 
@@ -34,7 +35,7 @@ window.RITM_PROFILE = {
     betweenSets: [
       'Прекрасно идёшь, Ирина! Сделай глубокий вдох — осталось {remaining} {setsWord}.',
       'Ты молодец, Ирина. Дай телу секунду восстановиться перед следующим подходом.',
-      'Ровный, красивый ритм, Ирина. Скоро продолжаем «{currentExercise}».'
+      'Ровный, красивый ритм, Ирина. Скоро продолжим «{currentExercise}».'
     ],
     beforeNextExercise: [
       '«{prevExercise}» выполнено, Ирина! Следующий шаг — «{nextExercise}».',
