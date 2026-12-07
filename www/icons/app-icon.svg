@@ -1,18 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#17171b"/>
-      <stop offset="100%" stop-color="#070709"/>
+      <stop offset="0%" stop-color="#151922" />
+      <stop offset="100%" stop-color="#090B0E" />
+    </linearGradient>
+    <linearGradient id="pulseGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#C8FF00" />
+      <stop offset="60%" stop-color="#8CFF52" />
+      <stop offset="100%" stop-color="#FF5A36" />
     </linearGradient>
     <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#a3e635"/>
-      <stop offset="55%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#fb7185"/>
+      <stop offset="0%" stop-color="#C8FF00" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#FF5A36" stop-opacity="0.15" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
-  <circle cx="256" cy="256" r="176" fill="none" stroke="#26262b" stroke-width="28"/>
-  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#ringGrad)" stroke-width="28" stroke-linecap="round" stroke-dasharray="830 1110" transform="rotate(-90 256 256)"/>
-  <path d="M138 264H188L216 196L252 326L286 226L312 264H374" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="374" cy="264" r="14" fill="#a3e635"/>
+
+  
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="none" stroke="url(#ringGrad)" stroke-width="6" />
+
+  
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#C8FF00" stroke-opacity="0.12" stroke-width="10" stroke-dasharray="64 28" />
+  <circle cx="256" cy="256" r="126" fill="none" stroke="#FF5A36" stroke-opacity="0.16" stroke-width="6" />
+
+  
+  <path d="M 88 268 L 154 268 L 188 184 L 234 344 L 284 148 L 326 296 L 356 244 L 424 244" fill="none" stroke="url(#pulseGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <circle cx="284" cy="148" r="14" fill="#C8FF00" />
+  <circle cx="424" cy="244" r="11" fill="#FF5A36" />
 </svg>
