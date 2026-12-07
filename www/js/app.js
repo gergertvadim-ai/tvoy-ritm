@@ -28,6 +28,98 @@
 
   const VALID_GOALS = ['comeback', 'weight_loss', 'toning', 'strength'];
 
+  const ACHIEVEMENT_DEFS = [
+    {
+      id: 'week_handsome',
+      title: 'Красавчик недели',
+      icon: 'flame',
+      shareHeadline: 'Я закрыл 3 тренировки за неделю в приложении ТВОЙ РИТМ!',
+      check(history) {
+        const countsByWeek = {};
+        let maxInWeek = 0;
+        history.forEach((h) => {
+          const dt = new Date(`${h.date}T00:00:00`);
+          if (Number.isNaN(dt.getTime())) return;
+          const day = (dt.getDay() + 6) % 7;
+          const monday = new Date(dt);
+          monday.setDate(dt.getDate() - day);
+          const key = monday.toISOString().slice(0, 10);
+          countsByWeek[key] = (countsByWeek[key] || 0) + 1;
+          if (countsByWeek[key] > maxInWeek) maxInWeek = countsByWeek[key];
+        });
+        return {
+          unlocked: maxInWeek >= 3,
+          progressLabel: `Пока закрыто: ${Math.min(maxInWeek, 3)} из 3 тренировок за неделю`
+        };
+      }
+    },
+    {
+      id: 'double_rhythm',
+      title: 'Двойной ритм',
+      icon: 'bolt',
+      shareHeadline: 'Держу темп и закрываю серии тренировок в ТВОЙ РИТМ!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 2,
+          progressLabel: `Выполнено: ${Math.min(count, 2)} из 2 тренировок`
+        };
+      }
+    },
+    {
+      id: 'month_rhythm',
+      title: 'Месяц в ритме',
+      icon: 'medal',
+      shareHeadline: 'Целый месяц системной работы над собой в ТВОЙ РИТМ!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 12,
+          progressLabel: `Выполнено: ${Math.min(count, 12)} из 12 тренировок`
+        };
+      }
+    },
+    {
+      id: 'iron_habit',
+      title: 'Железная привычка',
+      icon: 'trophy',
+      shareHeadline: 'Тренировки стали железной привычкой вместе с ТВОЙ РИТМ!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 25,
+          progressLabel: `Выполнено: ${Math.min(count, 25)} из 25 тренировок`
+        };
+      }
+    },
+    {
+      id: 'half_year_power',
+      title: 'Полгода силы',
+      icon: 'diamond',
+      shareHeadline: '50 тренировок силы и характера в приложении ТВОЙ РИТМ!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 50,
+          progressLabel: `Выполнено: ${Math.min(count, 50)} из 50 тренировок`
+        };
+      }
+    },
+    {
+      id: 'year_in_rhythm',
+      title: 'Год в своём ритме',
+      icon: 'crown',
+      shareHeadline: '100 тренировок в своём ритме — дисциплина и результат!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 100,
+          progressLabel: `Выполнено: ${Math.min(count, 100)} из 100 тренировок`
+        };
+      }
+    }
+  ];
+
   let state = {
     onboardingCompleted: false,
     goal: VALID_GOALS.includes(profile.defaultGoal) ? profile.defaultGoal : 'toning',
@@ -54,6 +146,9 @@
   let calendarCursor = new Date();
   let wakeLockSentinel = null;
   let audioCtx = null;
+  let selectedAchievement = null;
+  let activeModalExercise = null;
+  let activeModalPhase = 0;
 
   let player = {
     active: false,
@@ -343,101 +438,215 @@
     });
   }
 
-  function getAchievementsList() {
-    const totalWorkouts = state.history.length;
-    const totalKcal = state.history.reduce((sum, item) => sum + (Number(item.kcal) || 0), 0);
-    const gp = profile.guiltyPleasure || { kcalPerUnit: 430, unitGenitive: 'куска «Наполеона»' };
-    const pieces = totalKcal / (gp.kcalPerUnit || 430);
-
-    return [
-      {
-        id: 'first_step',
-        title: 'Первый шаг',
-        desc: 'Выполнить первую тренировку в своём ритме',
-        unlocked: totalWorkouts >= 1,
-        shareText: `${profile.userName} выполнил первую тренировку в приложении «ТВОЙ РИТМ»! Старт дан 💪`
-      },
-      {
-        id: 'three_pack',
-        title: 'В ритме недели',
-        desc: 'Завершить 3 тренировки',
-        unlocked: totalWorkouts >= 3,
-        shareText: `Уже ${totalWorkouts} тренировки в «ТВОЙ РИТМ»! Движение закрепляется в привычке 🔥`
-      },
-      {
-        id: 'napoleon_hunter',
-        title: 'Сладкий баланс',
-        desc: `Сжечь эквивалент хотя бы 1 ${gp.unitGenitive || 'куска «Наполеона»'}`,
-        unlocked: pieces >= 1,
-        shareText: `В «ТВОЙ РИТМ» сожжено ${totalKcal} ккал — это уже ${pieces.toFixed(1).replace('.', ',')} ${gp.unitGenitive || 'куска «Наполеона»'}! 🍰⚡`
-      },
-      {
-        id: 'stage_explorer',
-        title: 'Новые горизонты',
-        desc: 'Дойти до 2-го или 3-го этапа программы',
-        unlocked: state.stage >= 2 || totalWorkouts >= 6,
-        shareText: `Прогрессирую в «ТВОЙ РИТМ»: уже Этап ${state.stage} (${catalog.LEVEL_CONFIGS[state.level]?.label || 'Опытный'})! 🚀`
-      }
-    ];
+  // --- ДОСТИЖЕНИЯ И КАРТОЧКА ДЛЯ СОЦСЕТЕЙ ---
+  function getAchievementIconSvg(iconName) {
+    const icons = {
+      flame: '<path d="M12 3c1.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.3 2.5-5.7.2 1.8 1.2 2.7 2.5 2.7 0-2.5-.5-5 0-7Z" fill="currentColor"/>',
+      bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" fill="currentColor"/>',
+      medal: '<circle cx="12" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 3h6l-1.5 5h-3L9 3Z" fill="currentColor"/>',
+      trophy: '<path d="M6 4h12v4a6 6 0 0 1-12 0V4Zm-2 2h2m12 0h2M12 14v5m-4 2h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+      diamond: '<path d="M6 4h12l4 5-10 11L2 9l4-5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+      crown: '<path d="m3 18 2-11 5 5 2-7 2 7 5-5 2 11H3Z" fill="currentColor"/>'
+    };
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[iconName] || icons.flame}</svg>`;
   }
 
-  async function shareAchievement(ach) {
-    const text = ach.shareText;
+  function drawAchievementCardCanvas(ach) {
+    const canvas = document.getElementById('ach-share-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const styles = getComputedStyle(document.documentElement);
+    const accentPrimary = (styles.getPropertyValue('--accent-lime') || '#C8FF00').trim();
+    const accentSecondary = (styles.getPropertyValue('--accent-coral') || '#FF5A36').trim();
+
+    ctx.clearRect(0, 0, w, h);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    bgGrad.addColorStop(0, '#10141C');
+    bgGrad.addColorStop(0.55, '#0B0D10');
+    bgGrad.addColorStop(1, '#14111A');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const glow1 = ctx.createRadialGradient(w * 0.5, h * 0.36, 20, w * 0.5, h * 0.36, 280);
+    glow1.addColorStop(0, `${accentPrimary}33`);
+    glow1.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0, 0, w, h);
+
+    const glow2 = ctx.createRadialGradient(w * 0.8, h * 0.15, 10, w * 0.8, h * 0.15, 200);
+    glow2.addColorStop(0, `${accentSecondary}24`);
+    glow2.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = `${accentPrimary}66`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(36, 36, w - 72, h - 72, 36);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accentPrimary;
+    ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+    ctx.fillText('ТВОЙ РИТМ', w / 2, 128);
+
+    ctx.fillStyle = '#9AA4B2';
+    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(ach.unlocked ? 'ДОСТИЖЕНИЕ ОТКРЫТО' : 'ЦЕЛЬ В ПРОЦЕССЕ', w / 2, 166);
+
+    const cx = w / 2;
+    const cy = 335;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 110, 0, Math.PI * 2);
+    ctx.fillStyle = '#141922';
+    ctx.fill();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = ach.unlocked ? accentPrimary : 'rgba(255,255,255,0.22)';
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx - 48, cy - 48);
+    ctx.scale(4, 4);
+    ctx.fillStyle = ach.unlocked ? accentPrimary : '#8D96A5';
+    const path2d = new Path2D(
+      ach.icon === 'bolt'
+        ? 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z'
+        : ach.icon === 'crown'
+          ? 'm3 18 2-11 5 5 2-7 2 7 5-5 2 11H3Z'
+          : 'M12 3c1.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.3 2.5-5.7.2 1.8 1.2 2.7 2.5 2.7 0-2.5-.5-5 0-7Z'
+    );
+    ctx.fill(path2d);
+    ctx.restore();
+
+    ctx.fillStyle = '#F5F7FA';
+    ctx.font = '800 40px system-ui, -apple-system, sans-serif';
+    ctx.fillText(ach.title, w / 2, 520);
+
+    ctx.fillStyle = '#C8D0DC';
+    ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+    const words = ach.shareHeadline.split(' ');
+    let line = '';
+    let y = 575;
+    for (let i = 0; i < words.length; i++) {
+      const testLine = line ? `${line} ${words[i]}` : words[i];
+      if (ctx.measureText(testLine).width > w - 140) {
+        ctx.fillText(line, w / 2, y);
+        line = words[i];
+        y += 34;
+      } else {
+        line = testLine;
+      }
+    }
+    if (line) ctx.fillText(line, w / 2, y);
+
+    const totalKcal = state.history.reduce((sum, item) => sum + (Number(item.kcal) || 0), 0);
+    ctx.fillStyle = '#181E29';
+    ctx.beginPath();
+    ctx.roundRect(110, 710, w - 220, 72, 36);
+    ctx.fill();
+
+    ctx.fillStyle = accentPrimary;
+    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(
+      `Всего тренировок: ${state.history.length} · ${totalKcal} ккал`,
+      w / 2,
+      754
+    );
+  }
+
+  function openAchievementModal(ach) {
+    selectedAchievement = ach;
+    document.getElementById('ach-modal-title').textContent = ach.title;
+    document.getElementById('ach-modal-progress').textContent = ach.progressLabel;
+    document.getElementById('ach-share-status').textContent = ach.unlocked
+      ? 'Карточка готова к отправке в Telegram, VK или Stories.'
+      : 'Достижение ещё не открыто, но карточку уже можно посмотреть.';
+    drawAchievementCardCanvas(ach);
+    document.getElementById('modal-achievement-card').classList.remove('hidden');
+  }
+
+  async function canvasToPngFile(filename) {
+    const canvas = document.getElementById('ach-share-canvas');
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => {
+        if (!blob) return resolve(null);
+        resolve(new File([blob], filename, { type: 'image/png' }));
+      }, 'image/png');
+    });
+  }
+
+  async function shareAchievementImage() {
+    if (!selectedAchievement) return;
+    const filename = `ritm-${selectedAchievement.id}.png`;
+    const file = await canvasToPngFile(filename);
+    const statusEl = document.getElementById('ach-share-status');
+
     try {
-      if (navigator.share) {
-        await navigator.share({ title: 'ТВОЙ РИТМ · Достижение', text });
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `ТВОЙ РИТМ · ${selectedAchievement.title}`,
+          text: selectedAchievement.shareHeadline,
+          files: [file]
+        });
+        statusEl.textContent = 'Картинка отправлена!';
         return;
       }
     } catch (e) {
       if (e && e.name === 'AbortError') return;
     }
 
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        alert(`Текст достижения скопирован:\n\n${text}`);
-        return;
-      }
-    } catch (e) {
-      console.warn('Clipboard error:', e);
-    }
-    prompt('Скопируй текст для публикации:', text);
+    downloadAchievementImage();
+    statusEl.textContent = 'Прямой шеринг картинки не поддержан — файл PNG сохранён на устройство.';
+  }
+
+  function downloadAchievementImage() {
+    if (!selectedAchievement) return;
+    const canvas = document.getElementById('ach-share-canvas');
+    const link = document.createElement('a');
+    link.download = `ritm-${selectedAchievement.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   }
 
   function renderAchievements() {
-    const list = document.getElementById('achievements-list');
+    const grid = document.getElementById('achievements-grid');
     const counter = document.getElementById('achievements-counter');
-    if (!list || !counter) return;
+    if (!grid || !counter) return;
 
-    const items = getAchievementsList();
+    const items = ACHIEVEMENT_DEFS.map((def) => {
+      const checkRes = def.check(state.history);
+      return {
+        ...def,
+        unlocked: checkRes.unlocked,
+        progressLabel: checkRes.progressLabel
+      };
+    });
+
     const unlockedCount = items.filter((i) => i.unlocked).length;
     counter.textContent = `${unlockedCount} / ${items.length}`;
 
-    list.innerHTML = items.map((ach, idx) => `
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-elevated); border:1px solid ${ach.unlocked ? 'var(--border-accent)' : 'var(--border-subtle)'}; border-radius:12px; padding:11px 12px; opacity:${ach.unlocked ? '1' : '0.65'};">
-        <div>
-          <div style="font-size:14px; font-weight:800; color:${ach.unlocked ? 'var(--accent-lime)' : 'var(--text-primary)'};">
-            ${ach.unlocked ? '🏆' : '🔒'} ${ach.title}
-          </div>
-          <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${ach.desc}</div>
-        </div>
-        <button class="btn-ghost-sm btn-share-ach" data-ach-idx="${idx}" type="button">
-          Поделиться
-        </button>
-      </div>
+    grid.innerHTML = items.map((ach, idx) => `
+      <button type="button" class="ach-tile ${ach.unlocked ? 'unlocked' : 'locked'}" data-ach-idx="${idx}">
+        <div class="ach-ring">${getAchievementIconSvg(ach.icon)}</div>
+        <div class="ach-tile-title">${ach.title}</div>
+      </button>
     `).join('');
 
-    list.querySelectorAll('.btn-share-ach').forEach((btn) => {
+    grid.querySelectorAll('.ach-tile').forEach((btn) => {
       btn.addEventListener('click', () => {
         const ach = items[Number(btn.dataset.achIdx)];
-        if (ach) shareAchievement(ach);
+        if (ach) openAchievementModal(ach);
       });
     });
   }
 
-  let activeModalExercise = null;
-  let activeModalPhase = 0;
-
+  // --- МОДАЛЬНОЕ ОКНО СХЕМЫ ---
   function openExerciseModal(ex) {
     activeModalExercise = ex;
     activeModalPhase = 0;
@@ -459,6 +668,7 @@
     });
   }
 
+  // --- ФРАЗЫ НА ПЕРЕРЫВАХ ---
   function buildCoachPhrase(contextType) {
     const phrases = profile.restPhrases || {};
     const curEx = player.exercises[player.exIndex];
@@ -483,6 +693,7 @@
       .replace(/\{setsWord\}/g, setsWord);
   }
 
+  // --- ПЛЕЕР ---
   function startSession(mode) {
     clearInterval(player.timerId);
     clearInterval(player.svgAutoId);
@@ -708,6 +919,7 @@
     }
   }
 
+  // --- АНАЛИТИКА И ГРАФИКИ ---
   function renderAnalytics() {
     const totalWorkouts = state.history.length;
     const totalKcal = state.history.reduce((acc, item) => acc + (Number(item.kcal) || 0), 0);
@@ -734,17 +946,166 @@
 
     let joke = 'Первая тренировка откроет счёт сожжённым десертам!';
     if (pieces >= 5) {
-      joke = `Целый десертный запас уже превратился в рабочую энергию!`;
+      joke = 'Целый десертный запас уже превратился в рабочую энергию!';
     } else if (pieces >= 2) {
-      joke = `Уже больше двух кусков «Наполеона» отработано в зале. Отличный темп!`;
+      joke = 'Уже больше двух кусков «Наполеона» отработано в зале. Отличный темп!';
     } else if (pieces > 0) {
-      joke = `Десертный счёт открыт — двигаемся к полноценному «Наполеону» без угрызений совести.`;
+      joke = 'Десертный счёт открыт — двигаемся к полноценному «Наполеону» без угрызений совести.';
     }
     document.getElementById('napoleon-joke').textContent = joke;
 
     renderAchievements();
-    renderCalendar();
     renderMeasurements();
+    renderCalendar();
+  }
+
+  function drawMetricSparkline(canvas, points, color) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(200, Math.floor(rect.width || 280));
+    const height = Math.max(80, Math.floor(rect.height || 104));
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+
+    if (!points.length) return;
+
+    const padX = 24;
+    const padY = 20;
+
+    if (points.length === 1) {
+      const cx = width / 2;
+      const cy = height / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      ctx.fillStyle = `${color}2E`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      return;
+    }
+
+    const values = points.map((p) => p.value);
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const span = maxVal - minVal || 1;
+
+    const coords = points.map((pt, idx) => {
+      const x = padX + (idx / (points.length - 1)) * (width - padX * 2);
+      const norm = (pt.value - minVal) / span;
+      const y = height - padY - norm * (height - padY * 2);
+      return { x, y, pt };
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(coords[0].x, height - 8);
+    coords.forEach((c) => ctx.lineTo(c.x, c.y));
+    ctx.lineTo(coords[coords.length - 1].x, height - 8);
+    ctx.closePath();
+    ctx.fillStyle = `${color}22`;
+    ctx.fill();
+
+    ctx.beginPath();
+    coords.forEach((c, idx) => {
+      if (idx === 0) ctx.moveTo(c.x, c.y);
+      else ctx.lineTo(c.x, c.y);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    coords.forEach((c) => {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0B0D10';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    });
+  }
+
+  function renderMetricCharts() {
+    const container = document.getElementById('metrics-charts-list');
+    if (!container) return;
+
+    const metricDefs = [
+      { key: 'weight', label: 'Вес', unit: 'кг' },
+      { key: 'waist', label: 'Талия (см)', unit: 'см' },
+      { key: 'chest', label: 'Грудь (см)', unit: 'см' },
+      { key: 'hips', label: 'Бёдра (см)', unit: 'см' }
+    ];
+
+    const accentColor = (getComputedStyle(document.documentElement).getPropertyValue('--accent-lime') || '#C8FF00').trim();
+
+    container.innerHTML = metricDefs.map((m) => {
+      const pts = state.measurements
+        .filter((item) => item[m.key] !== '' && item[m.key] !== null && item[m.key] !== undefined && !Number.isNaN(Number(item[m.key])))
+        .map((item) => ({ date: item.date, value: Number(item[m.key]) }));
+
+      let statusText = 'Нет данных';
+      let emptyClass = 'empty';
+      if (pts.length === 1) {
+        statusText = `${pts[0].value} ${m.unit} (Первый замер)`;
+        emptyClass = '';
+      } else if (pts.length > 1) {
+        const first = pts[0].value;
+        const last = pts[pts.length - 1].value;
+        const diff = Number((last - first).toFixed(1));
+        const sign = diff > 0 ? '+' : '';
+        statusText = `${last} ${m.unit} (${sign}${diff} ${m.unit})`;
+        emptyClass = '';
+      }
+
+      return `
+        <div class="metric-chart-card" data-metric-key="${m.key}">
+          <div class="metric-chart-header">
+            <span class="metric-chart-name">${m.label}</span>
+            <span class="metric-chart-status ${emptyClass}">${statusText}</span>
+          </div>
+          ${pts.length ? `<div class="metric-chart-canvas-wrap"><canvas data-metric-canvas="${m.key}"></canvas></div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    requestAnimationFrame(() => {
+      metricDefs.forEach((m) => {
+        const pts = state.measurements
+          .filter((item) => item[m.key] !== '' && item[m.key] !== null && item[m.key] !== undefined && !Number.isNaN(Number(item[m.key])))
+          .map((item) => ({ date: item.date, value: Number(item[m.key]) }));
+        const canvas = container.querySelector(`canvas[data-metric-canvas="${m.key}"]`);
+        if (canvas && pts.length) {
+          drawMetricSparkline(canvas, pts, accentColor);
+        }
+      });
+    });
+  }
+
+  function renderMeasurements() {
+    renderMetricCharts();
+    const list = document.getElementById('measurements-list');
+    if (!list) return;
+    if (!state.measurements.length) {
+      list.innerHTML = '';
+      return;
+    }
+    list.innerHTML = state.measurements
+      .slice()
+      .reverse()
+      .map((m) => `
+        <div class="measure-item">
+          <b>${m.date}</b> · Вес: ${m.weight || '—'} кг · Талия: ${m.waist || '—'} см · Грудь: ${m.chest || '—'} см · Бёдра: ${m.hips || '—'} см
+        </div>
+      `)
+      .join('');
   }
 
   function renderCalendar() {
@@ -802,23 +1163,6 @@
     document.getElementById('modal-day-detail').classList.remove('hidden');
   }
 
-  function renderMeasurements() {
-    const list = document.getElementById('measurements-list');
-    if (!state.measurements.length) {
-      list.innerHTML = `<div class="muted-hint">Пока нет замеров. Добавь первый, чтобы отслеживать динамику.</div>`;
-      return;
-    }
-    list.innerHTML = state.measurements
-      .slice()
-      .reverse()
-      .map((m) => `
-        <div class="measure-item">
-          <b>${m.date}</b> · Вес: ${m.weight || '—'} кг · Талия: ${m.waist || '—'} см · Грудь: ${m.chest || '—'} см · Бёдра: ${m.hips || '—'} см
-        </div>
-      `)
-      .join('');
-  }
-
   function renderSettings() {
     document.getElementById('setting-goal-select').value = state.goal;
     document.getElementById('setting-level-select').value = state.level;
@@ -841,6 +1185,9 @@
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === tabName);
     });
+    if (tabName === 'analytics') {
+      requestAnimationFrame(() => renderMetricCharts());
+    }
   }
 
   function openOnboarding() {
@@ -931,7 +1278,6 @@
       renderWorkoutTab();
     });
 
-    // Пересборка при изменении цели или уровня в Настройках
     document.getElementById('setting-goal-select').addEventListener('change', async (e) => {
       applyGoalAndLevel(e.target.value, state.level, true);
       await saveState(true, false);
@@ -1042,6 +1388,9 @@
       await saveState(true, false);
       renderMeasurements();
     });
+
+    document.getElementById('btn-share-ach-image').addEventListener('click', shareAchievementImage);
+    document.getElementById('btn-download-ach-image').addEventListener('click', downloadAchievementImage);
 
     document.getElementById('setting-rest-time').addEventListener('change', (e) => {
       state.settings.restSec = Number(e.target.value);
