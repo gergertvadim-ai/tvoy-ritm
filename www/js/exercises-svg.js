@@ -8,6 +8,36 @@
     bodyweight: 'Свой вес'
   };
 
+  const LEVEL_CONFIGS = {
+    beginner: {
+      id: 'beginner',
+      label: 'Новичок',
+      sets: 3,
+      reps: '10–12 повторений',
+      restMultiplier: 1.15,
+      kcalPerEx: 42,
+      minPerEx: 4.5
+    },
+    experienced: {
+      id: 'experienced',
+      label: 'Опытный',
+      sets: 4,
+      reps: '12–15 повторений',
+      restMultiplier: 1.0,
+      kcalPerEx: 56,
+      minPerEx: 5.5
+    },
+    expert: {
+      id: 'expert',
+      label: 'Эксперт',
+      sets: 4,
+      reps: '15–20 повторений',
+      restMultiplier: 0.85,
+      kcalPerEx: 72,
+      minPerEx: 6.5
+    }
+  };
+
   const GOALS = {
     comeback: {
       id: 'comeback',
@@ -18,40 +48,69 @@
       setsDelta: -1,
       kcalMult: 0.9,
       exerciseCount: 4,
-      preferredOrder: ['bodyweight_squat', 'glute_bridge', 'band_row', 'pushups', 'jumping_jacks', 'plank_ankle_taps']
+      preferredOrder: [
+        'bodyweight_squat',
+        'glute_bridge',
+        'band_row',
+        'pushups',
+        'jumping_jacks',
+        'plank_ankle_taps'
+      ]
     },
     weight_loss: {
       id: 'weight_loss',
       label: 'Снижение веса и рельеф',
       shortLabel: 'Снижение веса и рельеф',
       desc: 'Высокий темп, круговая плотность и активный расход калорий',
-      defaultStage: 3,
+      defaultStage: 1,
       setsDelta: 0,
       kcalMult: 1.2,
       exerciseCount: 6,
-      preferredOrder: ['jump_rope_intervals', 'goblet_squat', 'lunges_dumbbells', 'pushups', 'bent_over_row', 'plank_ankle_taps', 'jumping_jacks']
+      preferredOrder: [
+        'jump_rope_intervals',
+        'goblet_squat',
+        'lunges_dumbbells',
+        'pushups',
+        'bent_over_row',
+        'plank_ankle_taps',
+        'jumping_jacks'
+      ]
     },
     toning: {
       id: 'toning',
       label: 'Тонус и подтянутое тело',
       shortLabel: 'Тонус и подтянутое тело',
       desc: 'Сбалансированная нагрузка на мышцы, осанку и плотность тела',
-      defaultStage: 2,
+      defaultStage: 1,
       setsDelta: 0,
       kcalMult: 1.0,
       exerciseCount: 5,
-      preferredOrder: ['goblet_squat', 'glute_bridge', 'band_row', 'floor_press', 'lunges_dumbbells', 'plank_ankle_taps']
+      preferredOrder: [
+        'goblet_squat',
+        'glute_bridge',
+        'band_row',
+        'floor_press',
+        'lunges_dumbbells',
+        'plank_ankle_taps'
+      ]
     },
     strength: {
       id: 'strength',
       label: 'Сила и мышечный тонус',
       shortLabel: 'Сила и мышечный тонус',
       desc: 'Базовые движения, больше подходов и акцент на силовую отдачу',
-      defaultStage: 2,
+      defaultStage: 1,
       setsDelta: 1,
       kcalMult: 1.1,
       exerciseCount: 5,
-      preferredOrder: ['romanian_deadlift', 'goblet_squat', 'floor_press', 'bent_over_row', 'overhead_press', 'plank_ankle_taps']
+      preferredOrder: [
+        'romanian_deadlift',
+        'goblet_squat',
+        'floor_press',
+        'bent_over_row',
+        'overhead_press',
+        'plank_ankle_taps'
+      ]
     }
   };
 
@@ -324,6 +383,7 @@
       id: 'band_row',
       name: 'Тяга фитнес-резинки сидя к поясу',
       gear: ['band'],
+      fallback: 'pushups',
       muscles: ['Широчайшие мышцы спины', 'Средняя часть спины', 'Бицепсы'],
       youtubeUrl: youtubeSearchUrl('тяга фитнес резинки к поясу техника'),
       tips: 'Зацепи резинку за стопы, держи грудь раскрытой и своди лопатки в конце тяги.',
@@ -345,4 +405,375 @@
             <line x1="96" y1="74" x2="96" y2="122" stroke="#F5F7FA" stroke-width="4.5"/>
             <line x1="96" y1="122" x2="178" y2="122" stroke="#F5F7FA" stroke-width="4.5"/>
             <polyline points="96,86 76,96 102,104" fill="none" stroke="var(--accent-lime)" stroke-width="4"/>
-            <line x1="102" y1="1
+            <line x1="102" y1="104" x2="178" y2="120" stroke="var(--accent-coral)" stroke-width="2.5" stroke-dasharray="4 3"/>
+          `)
+        },
+        {
+          caption: '3. Фиксация: сведение лопаток на секунду и плавный возврат.',
+          svg: makeStickSvg(`
+            <circle cx="96" cy="62" r="10" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="96" y1="72" x2="96" y2="122" stroke="var(--accent-lime)" stroke-width="4.5"/>
+            <line x1="96" y1="122" x2="178" y2="122" stroke="#F5F7FA" stroke-width="4.5"/>
+            <polyline points="96,86 74,94 98,102" fill="none" stroke="var(--accent-lime)" stroke-width="4"/>
+          `)
+        }
+      ]
+    },
+
+    glute_bridge: {
+      id: 'glute_bridge',
+      name: 'Ягодичный мостик на полу',
+      gear: ['bodyweight'],
+      muscles: ['Ягодичные', 'Задняя поверхность бедра', 'Кор'],
+      youtubeUrl: youtubeSearchUrl('ягодичный мостик техника выполнения'),
+      tips: 'Дави пятками в пол, поднимай таз до прямой линии корпуса и прожимай ягодицы вверху.',
+      phases: [
+        {
+          caption: '1. Исходное положение: лёжа на спине, колени согнуты, стопы на ширине таза.',
+          svg: makeStickSvg(`
+            <circle cx="62" cy="118" r="10" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="72" y1="122" x2="132" y2="122" stroke="#F5F7FA" stroke-width="4.5"/>
+            <polyline points="132,122 158,96 176,129" fill="none" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '2. Подъём таза: выталкиваем таз вверх до линии плечи–таз–колени.',
+          svg: makeStickSvg(`
+            <circle cx="62" cy="118" r="10" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="72" y1="120" x2="142" y2="86" stroke="var(--accent-lime)" stroke-width="4.5" stroke-linecap="round"/>
+            <polyline points="142,86 164,104 176,129" fill="none" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '3. Пиковое сокращение: держим 1–2 секунды наверху без прогиба в пояснице.',
+          svg: makeStickSvg(`
+            <circle cx="62" cy="118" r="10" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="72" y1="120" x2="144" y2="84" stroke="var(--accent-lime)" stroke-width="5" stroke-linecap="round"/>
+            <polyline points="144,84 166,104 176,129" fill="none" stroke="var(--accent-lime)" stroke-width="4"/>
+          `)
+        }
+      ]
+    },
+
+    lunges_dumbbells: {
+      id: 'lunges_dumbbells',
+      name: 'Выпады назад с гантелями или без веса',
+      gear: ['dumbbells_3_10'],
+      fallback: 'bodyweight_squat',
+      muscles: ['Квадрицепсы', 'Ягодичные', 'Стабилизаторы корпуса'],
+      youtubeUrl: youtubeSearchUrl('обратные выпады с гантелями техника'),
+      tips: 'Шаг назад мягкий, корпус держи ровно, переднее колено над центром стопы.',
+      phases: [
+        {
+          caption: '1. Исходное положение: стопы вместе, корпус собран.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="32" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="43" x2="130" y2="85" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="85" x2="124" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="85" x2="136" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '2. Шаг назад и присед: оба колена сгибаются примерно под 90°.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="52" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="63" x2="126" y2="94" stroke="#F5F7FA" stroke-width="4"/>
+            <polyline points="126,94 148,104 150,130" fill="none" stroke="var(--accent-lime)" stroke-width="4"/>
+            <polyline points="126,94 98,108 86,128" fill="none" stroke="var(--accent-coral)" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '3. Возврат: отталкиваемся передней ногой в исходную стойку.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="30" r="11" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="41" x2="130" y2="84" stroke="var(--accent-lime)" stroke-width="4"/>
+            <line x1="130" y1="84" x2="125" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="84" x2="135" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        }
+      ]
+    },
+
+    overhead_press: {
+      id: 'overhead_press',
+      name: 'Жим гантелей стоя над головой',
+      gear: ['dumbbells_3_10'],
+      fallback: 'pushups',
+      muscles: ['Дельтовидные мышцы', 'Трицепсы', 'Мышцы кора'],
+      youtubeUrl: youtubeSearchUrl('жим гантелей стоя над головой плечи техника'),
+      tips: 'Напряги пресс и ягодицы, не прогибай поясницу при выжимании гантелей вверх.',
+      phases: [
+        {
+          caption: '1. Исходное положение: гантели на уровне плеч, локти слегка впереди корпуса.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="36" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="47" x2="130" y2="88" stroke="#F5F7FA" stroke-width="4"/>
+            <polyline points="130,54 112,50 112,38" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <polyline points="130,54 148,50 148,38" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="88" x2="118" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="88" x2="142" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '2. Жим вверх: выжимаем гантели вверх, голова чуть проходит вперёд.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="38" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="49" x2="130" y2="88" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="116" y1="52" x2="116" y2="18" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="144" y1="52" x2="144" y2="18" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="88" x2="118" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="88" x2="142" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '3. Фиксация и опускание: руки выпрямлены, затем плавно возвращаем к плечам.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="36" r="11" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="47" x2="130" y2="88" stroke="var(--accent-lime)" stroke-width="4"/>
+            <line x1="118" y1="52" x2="118" y2="16" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="142" y1="52" x2="142" y2="16" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="88" x2="118" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="88" x2="142" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        }
+      ]
+    },
+
+    jump_rope_intervals: {
+      id: 'jump_rope_intervals',
+      name: 'Прыжки на скакалке в интервальном темпе',
+      gear: ['jump_rope'],
+      fallback: 'jumping_jacks',
+      muscles: ['Икроножные', 'Квадрицепсы', 'Сердечно-сосудистая система'],
+      youtubeUrl: youtubeSearchUrl('прыжки на скакалке техника кардио'),
+      tips: 'Прыгай мягко на носках, работай кистями, а не всем плечом.',
+      phases: [
+        {
+          caption: '1. Исходное положение: локти у корпуса, взгляд прямо.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="34" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="45" x2="130" y2="86" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="86" x2="122" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="86" x2="138" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '2. Лёгкий отскок: мягкий прыжок на 2–3 см от пола.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="26" r="11" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="37" x2="130" y2="78" stroke="var(--accent-lime)" stroke-width="4"/>
+            <polyline points="130,78 120,104 122,122" fill="none" stroke="#F5F7FA" stroke-width="4"/>
+            <polyline points="130,78 140,104 138,122" fill="none" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '3. Ровный ритм: сохраняем дыхание и темп до конца подхода.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="30" r="11" fill="none" stroke="var(--accent-coral)" stroke-width="3.5"/>
+            <line x1="130" y1="41" x2="130" y2="82" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="82" x2="122" y2="128" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="82" x2="138" y2="128" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        }
+      ]
+    },
+
+    jumping_jacks: {
+      id: 'jumping_jacks',
+      name: 'Прыжки «Джампинг Джек»',
+      gear: ['bodyweight'],
+      muscles: ['Дельтовидные', 'Ноги', 'Кардио-выносливость'],
+      youtubeUrl: youtubeSearchUrl('jumping jacks техника упражнение'),
+      tips: 'Приземляйся мягко на переднюю часть стопы, синхронизируя руки и ноги.',
+      phases: [
+        {
+          caption: '1. Исходное положение: ноги вместе, руки вдоль корпуса.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="32" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="43" x2="130" y2="84" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="52" x2="116" y2="86" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="52" x2="144" y2="86" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="84" x2="123" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="84" x2="137" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '2. Раскрытие: ноги врозь, руки вверх.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="30" r="11" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="41" x2="130" y2="80" stroke="var(--accent-lime)" stroke-width="4"/>
+            <line x1="130" y1="50" x2="96" y2="22" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="50" x2="164" y2="22" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <line x1="130" y1="80" x2="96" y2="128" stroke="var(--accent-coral)" stroke-width="4"/>
+            <line x1="130" y1="80" x2="164" y2="128" stroke="var(--accent-coral)" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '3. Возврат: мягко собираем ноги и руки в темпе.',
+          svg: makeStickSvg(`
+            <circle cx="130" cy="32" r="11" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="130" y1="43" x2="130" y2="84" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="84" x2="123" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+            <line x1="130" y1="84" x2="137" y2="130" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        }
+      ]
+    },
+
+    plank_ankle_taps: {
+      id: 'plank_ankle_taps',
+      name: 'Планка с касанием стоп / корпуса',
+      gear: ['bodyweight'],
+      muscles: ['Прямая и косые мышцы живота', 'Плечевой пояс', 'Стабилизаторы'],
+      youtubeUrl: youtubeSearchUrl('планка с касанием стоп техника пресс'),
+      tips: 'Не поднимай таз слишком высоко и не раскачивай корпус из стороны в сторону.',
+      phases: [
+        {
+          caption: '1. Исходное положение: высокая планка, ладони под плечами.',
+          svg: makeStickSvg(`
+            <circle cx="186" cy="74" r="10" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="176" y1="80" x2="72" y2="124" stroke="#F5F7FA" stroke-width="4.5"/>
+            <line x1="168" y1="84" x2="168" y2="129" stroke="var(--accent-lime)" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '2. Касание: подтягиваем таз и касаемся противоположной стороны.',
+          svg: makeStickSvg(`
+            <circle cx="176" cy="64" r="10" fill="none" stroke="var(--accent-lime)" stroke-width="3.5"/>
+            <polyline points="168,70 124,62 76,122" fill="none" stroke="var(--accent-lime)" stroke-width="4.5"/>
+            <line x1="160" y1="74" x2="160" y2="129" stroke="#F5F7FA" stroke-width="4"/>
+          `)
+        },
+        {
+          caption: '3. Стабилизация: возвращаемся в ровную планку без прогиба поясницы.',
+          svg: makeStickSvg(`
+            <circle cx="186" cy="74" r="10" fill="none" stroke="#F5F7FA" stroke-width="3.5"/>
+            <line x1="176" y1="80" x2="72" y2="124" stroke="#F5F7FA" stroke-width="4.5"/>
+            <line x1="168" y1="84" x2="168" y2="129" stroke="var(--accent-lime)" stroke-width="4"/>
+          `)
+        }
+      ]
+    }
+  };
+
+  const WARMUP_STEPS = [
+    {
+      id: 'warmup_neck_shoulders',
+      name: 'Суставная разминка шеи и плеч',
+      durationSec: 45,
+      muscles: ['Шейный отдел', 'Плечевой пояс'],
+      youtubeUrl: youtubeSearchUrl('разминка шеи и плеч перед тренировкой'),
+      tips: 'Плавные круговые движения без рывков и боли.',
+      phases: EXERCISES.overhead_press.phases
+    },
+    {
+      id: 'warmup_hips_thoracic',
+      name: 'Раскрытие тазобедренных и грудного отдела',
+      durationSec: 45,
+      muscles: ['Тазобедренные суставы', 'Спина'],
+      youtubeUrl: youtubeSearchUrl('динамическая разминка тазобедренных суставов'),
+      tips: 'Дыши ровно и расширяй амплитуду постепенно.',
+      phases: EXERCISES.bodyweight_squat.phases
+    },
+    {
+      id: 'warmup_cardio_pulse',
+      name: 'Лёгкий разгон пульса на месте',
+      durationSec: 45,
+      muscles: ['Ноги', 'Сердечно-сосудистая система'],
+      youtubeUrl: youtubeSearchUrl('разминка перед тренировкой на месте'),
+      tips: 'Подготовь мышцы и связки к основной работе.',
+      phases: EXERCISES.jumping_jacks.phases
+    }
+  ];
+
+  function resolveExercise(exId, inventorySet) {
+    const base = EXERCISES[exId] || EXERCISES.bodyweight_squat;
+    const requiredGear = base.gear || ['bodyweight'];
+    const hasGear =
+      requiredGear.includes('bodyweight') ||
+      requiredGear.some((g) => inventorySet.has(g));
+
+    if (hasGear) return base;
+    if (base.fallback && EXERCISES[base.fallback]) {
+      return EXERCISES[base.fallback];
+    }
+    return EXERCISES.bodyweight_squat;
+  }
+
+  function buildWorkoutForGoal({
+    goalId = 'toning',
+    stage = 1,
+    level = 'experienced',
+    dayIndex = 0,
+    inventory = []
+  }) {
+    const goal = GOALS[goalId] || GOALS.toning;
+    const lvlCfg = LEVEL_CONFIGS[level] || LEVEL_CONFIGS.experienced;
+    const invSet = new Set(Array.isArray(inventory) ? inventory : []);
+
+    const orderedIds = [...goal.preferredOrder];
+    if (dayIndex % 2 === 1) {
+      orderedIds.reverse();
+    }
+
+    const picked = [];
+    const seen = new Set();
+    for (const id of orderedIds) {
+      const resolved = resolveExercise(id, invSet);
+      if (!seen.has(resolved.id)) {
+        seen.add(resolved.id);
+        picked.push(resolved);
+      }
+      if (picked.length >= goal.exerciseCount) break;
+    }
+
+    const setsPerExercise = Math.max(2, lvlCfg.sets + (goal.setsDelta || 0) + (stage >= 3 ? 1 : 0));
+    const estDurationMin = Math.max(
+      12,
+      Math.round(picked.length * lvlCfg.minPerEx * (0.9 + stage * 0.08))
+    );
+    const estKcal = Math.max(
+      90,
+      Math.round(picked.length * lvlCfg.kcalPerEx * (goal.kcalMult || 1) * (0.92 + stage * 0.07))
+    );
+
+    const musclesSet = new Set();
+    const gearSet = new Set();
+    picked.forEach((ex) => {
+      (ex.muscles || []).forEach((m) => musclesSet.add(m));
+      (ex.gear || ['bodyweight']).forEach((g) => {
+        if (g === 'bodyweight' && invSet.size > 0) return;
+        gearSet.add(GEAR_LABELS[g] || g);
+      });
+    });
+
+    if (gearSet.size === 0) {
+      gearSet.add(GEAR_LABELS.bodyweight);
+    }
+
+    const dayLetter = dayIndex % 2 === 0 ? 'А' : 'Б';
+
+    return {
+      goal,
+      lvlCfg,
+      stage,
+      dayIndex,
+      title: `День ${dayLetter} · ${goal.shortLabel}`,
+      exercises: picked,
+      setsPerExercise,
+      estDurationMin,
+      estKcal,
+      musclesSummary: Array.from(musclesSet).slice(0, 5),
+      gearList: Array.from(gearSet)
+    };
+  }
+
+  window.RitmCatalog = {
+    GEAR_LABELS,
+    LEVEL_CONFIGS,
+    GOALS,
+    EXERCISES,
+    WARMUP_STEPS,
+    buildWorkoutForGoal
+  };
+})();
