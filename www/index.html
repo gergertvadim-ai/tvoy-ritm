@@ -82,7 +82,6 @@
 
     <!-- 3. ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
     <div id="main-layout" class="main-layout hidden">
-      <!-- Чистая шапка без плашки синхронизации -->
       <header class="topbar">
         <div class="topbar-left">
           <img src="icons/app-icon.svg" alt="" class="topbar-icon" />
@@ -176,14 +175,32 @@
           </div>
         </div>
 
+        <!-- ДОСТИЖЕНИЯ С КАРТОЧКОЙ ДЛЯ СОЦСЕТЕЙ -->
         <div class="card">
           <div class="section-row">
-            <h3 class="card-title" style="margin-bottom:0;">Достижения</h3>
-            <span id="achievements-counter" class="badge-lime">0 / 4</span>
+            <h3 class="card-title" style="margin-bottom:2px;">🏆 Достижения</h3>
+            <span id="achievements-counter" class="badge-lime">0 / 6</span>
           </div>
-          <div id="achievements-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+          <p class="muted-hint mb-12">
+            Нажми на достижение, чтобы открыть карточку и поделиться картинкой в соцсетях.
+          </p>
+          <div id="achievements-grid" class="achievements-grid"></div>
         </div>
 
+        <!-- ДИНАМИКА ПОКАЗАТЕЛЕЙ (ГРАФИКИ ПО КАЖДОМУ ЗАМЕРУ) -->
+        <div class="card">
+          <div class="section-row">
+            <div>
+              <h3 class="card-title" style="margin-bottom:2px;">📈 Динамика показателей</h3>
+              <p class="muted-hint">График по каждому параметру из твоих замеров</p>
+            </div>
+            <button id="btn-open-measure" class="btn-ghost-sm" type="button">+ Замер</button>
+          </div>
+          <div id="metrics-charts-list" class="metrics-charts-list"></div>
+          <div id="measurements-list" class="measurements-list"></div>
+        </div>
+
+        <!-- КАЛЕНДАРЬ АКТИВНОСТИ -->
         <div class="card">
           <div class="section-row">
             <div>
@@ -200,14 +217,6 @@
             <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
           </div>
           <div id="calendar-grid" class="calendar-grid"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-row">
-            <h3 class="card-title" style="margin-bottom:0;">Замеры тела</h3>
-            <button id="btn-open-measure" class="btn-ghost-sm" type="button">+ Добавить замер</button>
-          </div>
-          <div id="measurements-list" class="measurements-list" style="margin-top:10px;"></div>
         </div>
       </main>
 
@@ -460,6 +469,33 @@
           </label>
         </div>
         <button id="btn-save-measure" class="btn-primary btn-full mt-14" type="button">Сохранить замер</button>
+      </div>
+    </div>
+
+    <div id="modal-achievement-card" class="modal-backdrop hidden">
+      <div class="modal-card ach-modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 id="ach-modal-title" class="modal-title">Красавчик недели</h3>
+            <p id="ach-modal-progress" class="muted-hint" style="margin-top:2px;"></p>
+          </div>
+          <button class="modal-close" data-close-modal="modal-achievement-card" type="button">✕</button>
+        </div>
+
+        <div class="ach-share-preview">
+          <canvas id="ach-share-canvas" width="720" height="900"></canvas>
+        </div>
+
+        <p id="ach-share-status" class="muted-hint" style="text-align:center; margin-top:10px;"></p>
+
+        <div class="ach-modal-actions">
+          <button id="btn-share-ach-image" class="btn-primary" type="button" style="flex:1;">
+            📤 Поделиться картинкой
+          </button>
+          <button id="btn-download-ach-image" class="btn-secondary" type="button">
+            ⬇ PNG
+          </button>
+        </div>
       </div>
     </div>
 
