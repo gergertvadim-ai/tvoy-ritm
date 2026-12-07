@@ -164,7 +164,7 @@
     secondsLeft: 0,
     timerId: null,
     svgPhase: 0,
-    svgAutoplay: true,
+    svgAutoplay: false,
     svgAutoId: null
   };
 
@@ -436,16 +436,22 @@
     listEl.classList.toggle('hidden', !exercisesExpanded);
 
     listEl.innerHTML = data.exercises
-      .map((ex, idx) => `
-        <div class="exercise-row" data-ex-id="${ex.id}">
-          <div class="exercise-row-main">
-            <div class="exercise-row-title">${idx + 1}. ${ex.name}</div>
-            <div class="exercise-row-sub">${data.setsPerExercise} подх. · ${data.lvlCfg.reps}</div>
-            <div class="exercise-row-muscles">Мышцы: ${ex.muscles.join(', ')}</div>
+      .map((ex, idx) => {
+        const weightHint = catalog && typeof catalog.getRecommendedWeightHint === 'function'
+          ? catalog.getRecommendedWeightHint(ex, state.level, profile.inventory)
+          : '';
+        return `
+          <div class="exercise-row" data-ex-id="${ex.id}">
+            <div class="exercise-row-main">
+              <div class="exercise-row-title">${idx + 1}. ${ex.name}</div>
+              <div class="exercise-row-sub">${data.setsPerExercise} подх. · ${data.lvlCfg.reps}</div>
+              ${weightHint ? `<div class="exercise-row-weight">${weightHint}</div>` : ''}
+              <div class="exercise-row-muscles">Мышцы: ${ex.muscles.join(', ')}</div>
+            </div>
+            <span class="btn-ghost-sm">Схема</span>
           </div>
-          <span class="btn-ghost-sm">Схема</span>
-        </div>
-      `)
+        `;
+      })
       .join('');
 
     listEl.querySelectorAll('.exercise-row').forEach((row) => {
@@ -670,7 +676,10 @@
     activeModalPhase = 0;
     byId('modal-ex-title').textContent = ex.name;
     byId('modal-ex-muscles').textContent = ex.muscles.join(', ');
-    byId('modal-ex-tips').textContent = ex.tips;
+    const weightHint = catalog && typeof catalog.getRecommendedWeightHint === 'function'
+      ? catalog.getRecommendedWeightHint(ex, state.level, profile.inventory)
+      : '';
+    byId('modal-ex-tips').textContent = weightHint ? `${weightHint}. ${ex.tips}` : ex.tips;
     byId('modal-youtube-btn').href = ex.youtubeUrl || 'https://www.youtube.com';
     renderModalPhase();
     byId('modal-exercise').classList.remove('hidden');
@@ -723,7 +732,7 @@
     player.exIndex = 0;
     player.setIndex = 1;
     player.svgPhase = 0;
-    player.svgAutoplay = true;
+    player.svgAutoplay = false;
 
     if (mode === 'warmup') {
       player.exercises = catalog.WARMUP_STEPS;
@@ -743,7 +752,6 @@
 
     updateWakeLock(true);
     playSignal();
-    startSvgAutoplay();
     renderPlayer();
     startPlayerTimer();
   }
@@ -1230,8 +1238,10 @@
     document.querySelectorAll('#onb-level-selector .seg-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.level === tempOnboarding.level);
     });
-    document.querySelectorAll('.onb-goal-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.goal === tempOnboarding.goal);
+    document.querySelectorAll('#onb-goal-selector .onb-goal-btn, #onb-goal-selector .goal-card, .onb-goal-btn, .goal-card').forEach((btn) => {
+      const isSelected = btn.dataset.goal === tempOnboarding.goal;
+      btn.classList.toggle('active', isSelected);
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     });
 
     byId('welcome-screen').classList.add('hidden');
@@ -1284,11 +1294,13 @@
           return;
         }
 
-        const goalBtn = e.target.closest('.onb-goal-btn');
-        if (goalBtn) {
+        const goalBtn = e.target.closest('#onb-goal-selector .onb-goal-btn, #onb-goal-selector .goal-card, .onb-goal-btn, .goal-card');
+        if (goalBtn && goalBtn.dataset.goal) {
           tempOnboarding.goal = goalBtn.dataset.goal;
-          onboardingEl.querySelectorAll('.onb-goal-btn').forEach((b) => {
-            b.classList.toggle('active', b === goalBtn);
+          onboardingEl.querySelectorAll('#onb-goal-selector .onb-goal-btn, #onb-goal-selector .goal-card, .onb-goal-btn, .goal-card').forEach((b) => {
+            const selected = b === goalBtn;
+            b.classList.toggle('active', selected);
+            b.setAttribute('aria-pressed', selected ? 'true' : 'false');
           });
         }
       });
