@@ -1219,3 +1219,34 @@ input:checked + .slider:before {
   height: 100%;
   display: block;
 }
+/* ЖЁСТКИЙ ПРИОРИТЕТ СКРЫТИЯ ЭКРАНОВ И КЛИКАБЕЛЬНОСТИ ОНБОРДИНГА */
+.hidden {
+  display: none !important;
+}
+
+#onboarding-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: auto;
+  overflow-y: auto;
+}
+
+#onboarding-screen .welcome-glow {
+  pointer-events: none;
+  z-index: 0;
+}
+
+#onboarding-screen .welcome-inner {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+#onboarding-screen button,
+.onb-goal-btn,
+#btn-finish-onboarding {
+  pointer-events: auto !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
