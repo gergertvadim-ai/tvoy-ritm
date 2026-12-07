@@ -935,9 +935,23 @@
     document.getElementById('main-layout').classList.add('hidden');
     document.getElementById('onboarding-screen').classList.remove('hidden');
   }
+function applyProfileTheme() {
+    const resolvedTheme =
+      profile.theme || (profile.gender === 'female' ? 'female' : 'male');
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        resolvedTheme === 'female' ? '#0E0B10' : '#0B0D10'
+      );
+    }
+  }
 
   function init() {
     loadLocalState();
+    applyProfileTheme();
 
     document.getElementById('welcome-slogan').textContent =
       profile.welcomeSlogan || `${profile.userName}, это Твой ритм`;
@@ -1137,3 +1151,4 @@
 
   document.addEventListener('DOMContentLoaded', init);
 })();
+ 
