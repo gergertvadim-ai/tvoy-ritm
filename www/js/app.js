@@ -1254,14 +1254,27 @@
       });
     });
 
-    document.getElementById('btn-finish-onboarding').addEventListener('click', async () => {
-      applyGoalAndLevel(tempOnboarding.goal, tempOnboarding.level, true);
-      state.onboardingCompleted = true;
-      document.getElementById('onboarding-screen').classList.add('hidden');
-      document.getElementById('main-layout').classList.remove('hidden');
-      await saveState(true, false);
-      renderAll();
-    });
+    const finishOnbBtn = document.getElementById('btn-finish-onboarding');
+    if (finishOnbBtn) {
+      finishOnbBtn.addEventListener('click', async () => {
+        try {
+          applyGoalAndLevel(tempOnboarding.goal, tempOnboarding.level, true);
+          state.onboardingCompleted = true;
+
+          document.getElementById('onboarding-screen').classList.add('hidden');
+          document.getElementById('welcome-screen').classList.add('hidden');
+          document.getElementById('main-layout').classList.remove('hidden');
+
+          renderAll();
+          await saveState(true, false);
+        } catch (err) {
+          console.error('Onboarding finish error:', err);
+          document.getElementById('onboarding-screen').classList.add('hidden');
+          document.getElementById('main-layout').classList.remove('hidden');
+          renderAll();
+        }
+      });
+    }
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
