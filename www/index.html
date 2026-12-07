@@ -94,13 +94,31 @@
 
       <!-- ВКЛАДКА 1: ТРЕНИРОВКА -->
       <main id="tab-workout" class="tab-content active">
+        <div id="stage-up-banner" class="stage-up-banner hidden">
+          <div class="stage-up-content">
+            <span class="stage-up-icon">🎉</span>
+            <p id="stage-up-text" class="stage-up-text">Открыт новый этап программы!</p>
+          </div>
+          <button id="btn-dismiss-stage-banner" class="icon-btn-sm" type="button" aria-label="Закрыть">✕</button>
+        </div>
+
         <div class="card workout-overview-card">
           <div class="overview-header">
             <div>
-              <div id="workout-program-meta" class="eyebrow">ЭТАП 2 · ТОНУС И ПОДТЯНУТОЕ ТЕЛО · ОПЫТНЫЙ</div>
-              <h2 id="workout-title" class="workout-name">День А · Ноги, грудь и кор</h2>
+              <div id="workout-program-meta" class="eyebrow">ЭТАП 1 · ТОНУС И ПОДТЯНУТОЕ ТЕЛО · ОПЫТНЫЙ</div>
+              <h2 id="workout-title" class="workout-name">День 1 · Тонус и подтянутое тело</h2>
             </div>
             <button id="btn-switch-day" class="btn-ghost-sm" type="button">Сменить день</button>
+          </div>
+
+          <div class="stage-progress-box">
+            <div class="stage-progress-row">
+              <span id="workout-stage-progress-text">Прогресс этапа: 0 из 12 тренировок</span>
+              <span id="workout-stage-progress-pct" class="accent-text">0%</span>
+            </div>
+            <div class="stage-progress-bar">
+              <div id="workout-stage-progress-fill" class="stage-progress-fill" style="width: 0%"></div>
+            </div>
           </div>
 
           <div class="muscle-focus-box">
@@ -174,11 +192,13 @@
             </p>
           </div>
         </div>
-<div style="margin-top:12px;">
-            <button id="btn-add-test-workout" class="btn-ghost-sm btn-full" type="button">
-              + Тест-запись тренировки (для проверки ачивок и графика)
-            </button>
-          </div>
+
+        <div style="margin-bottom:14px;">
+          <button id="btn-add-test-workout" class="btn-ghost-sm btn-full" type="button">
+            + Тест-запись тренировки (для проверки ачивок, этапов и графика)
+          </button>
+        </div>
+
         <!-- ДОСТИЖЕНИЯ С КАРТОЧКОЙ ДЛЯ СОЦСЕТЕЙ -->
         <div class="card">
           <div class="section-row">
@@ -228,7 +248,7 @@
       <main id="tab-settings" class="tab-content hidden">
         <div class="card">
           <h3 class="card-title">Цель и уровень программы</h3>
-          <p class="setting-desc mb-12">При смене цели или уровня тренировка автоматически пересоберётся.</p>
+          <p class="setting-desc mb-12">При смене цели или уровня тренировка автоматически пересоберётся. Этап переключается автоматически каждые 12 тренировок.</p>
           <p id="settings-current-program-status" class="accent-text mb-12" style="font-size:12px; font-weight:800;"></p>
 
           <div class="field-label mb-10">Цель тренировок</div>
@@ -251,7 +271,7 @@
               🎯 Мастер подбора
             </button>
             <button id="btn-cycle-stage" class="btn-ghost-sm" type="button">
-              Сменить этап
+              Сменить этап вручную
             </button>
           </div>
         </div>
@@ -361,6 +381,13 @@
         <div id="player-step-meta" class="player-step-meta">Упражнение 1 из 5 · Подход 1 из 4</div>
         <h2 id="player-title" class="player-exercise-title">Гоблет-приседания с гантелью</h2>
 
+        <!-- ИНВЕНТАРЬ ТЕКУЩЕГО УПРАЖНЕНИЯ -->
+        <div id="player-gear-pill" class="player-gear-pill">
+          <span class="player-gear-icon">🎒</span>
+          <span class="player-gear-label">Инвентарь:</span>
+          <span id="player-exercise-gear" class="player-gear-val">Без инвентаря</span>
+        </div>
+
         <div id="player-coach-box" class="coach-phrase-box hidden">
           <span class="coach-dot"></span>
           <p id="player-coach-text" class="coach-phrase-text"></p>
@@ -368,33 +395,36 @@
 
         <div class="player-timer-card">
           <div id="player-state-label" class="state-label">ПОДГОТОВКА ПЕРЕД 1-М ПОДХОДОМ</div>
-          <div id="player-timer-display" class="timer-digits">00:20</div>
-          <div id="player-reps-display" class="reps-target hidden">12–15 повторений</div>
-        </div>
 
-        <div id="player-tech-card" class="player-tech-card">
-          <div class="tech-card-header">
-            <span class="tech-card-title">Техника выполнения (3 фазы)</span>
-            <div class="phase-controls">
-              <button class="phase-btn active" data-phase="0" type="button">1. Старт</button>
-              <button class="phase-btn" data-phase="1" type="button">2. Пик</button>
-              <button class="phase-btn" data-phase="2" type="button">3. Фиксация</button>
-              <button id="btn-phase-autoplay" class="phase-auto-btn active" type="button">▶ Авто</button>
+          <!-- КРУГОВОЙ СЧЁТЧИК ТАЙМЕРА -->
+          <div id="player-timer-ring-wrap" class="timer-ring-wrap">
+            <svg class="timer-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+              <circle class="timer-ring-bg" cx="90" cy="90" r="80" />
+              <circle id="player-timer-ring-progress" class="timer-ring-progress" cx="90" cy="90" r="80" />
+            </svg>
+            <div class="timer-ring-center">
+              <div id="player-timer-display" class="timer-digits">00:20</div>
+              <div id="player-timer-sub" class="timer-sub-hint">осталось</div>
             </div>
           </div>
 
-          <div id="player-svg-stage" class="svg-stage"></div>
-          <div id="player-phase-caption" class="phase-caption">1. Исходное положение</div>
+          <div id="player-reps-display" class="reps-target hidden">12–15 повторений</div>
+        </div>
 
-          <div class="tech-muscles-row">
+        <!-- КОМПАКТНАЯ ИНФОРМАЦИЯ И КНОПКА СХЕМЫ В МОДАЛЬНОМ ОКНЕ -->
+        <div class="player-info-card">
+          <div class="tech-muscles-row" style="margin-top:0; padding-top:0; border-top:none;">
             <span class="tech-muscles-label">Работают мышцы:</span>
             <span id="player-exercise-muscles" class="tech-muscles-val">Квадрицепсы, ягодичные, кор</span>
           </div>
+          <div id="player-exercise-weight" class="exercise-row-weight" style="margin-top:6px;"></div>
 
-          <div class="tech-footer-actions">
-            <button id="btn-open-tech-modal" class="btn-ghost-sm" type="button">Подробнее о технике</button>
+          <div class="player-quick-actions">
+            <button id="btn-open-tech-modal" class="btn-secondary btn-tech-modal" type="button">
+              📐 Схема выполнения
+            </button>
             <a id="btn-youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube">
-              ▶ Подборка на YouTube
+              ▶ Видео на YouTube
             </a>
           </div>
         </div>
@@ -406,7 +436,7 @@
       </div>
     </div>
 
-    <!-- МОДАЛЬНЫЕ ОКНА -->
+    <!-- МОДАЛЬНОЕ ОКНО СХЕМЫ УПРАЖНЕНИЯ -->
     <div id="modal-exercise" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-header">
@@ -418,10 +448,16 @@
           <button class="modal-phase-btn active" data-mphase="0" type="button">1. Положение</button>
           <button class="modal-phase-btn" data-mphase="1" type="button">2. Амплитуда</button>
           <button class="modal-phase-btn" data-mphase="2" type="button">3. Фиксация</button>
+          <button id="btn-modal-phase-autoplay" class="phase-auto-btn active" type="button">▶ Авто</button>
         </div>
 
         <div id="modal-svg-stage" class="svg-stage"></div>
         <p id="modal-phase-desc" class="phase-caption"></p>
+
+        <div class="modal-info-block">
+          <div class="modal-block-label">Инвентарь для упражнения:</div>
+          <p id="modal-ex-gear" class="modal-block-text"></p>
+        </div>
 
         <div class="modal-info-block">
           <div class="modal-block-label">На какие мышцы влияет:</div>
