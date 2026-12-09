@@ -10,12 +10,13 @@
     defaultGoal: 'toning',
     inventory: ['dumbbells_3_10', 'barbell', 'jump_rope', 'band', 'ankle_weights_1'],
     guiltyPleasure: {
-      name: 'торт «Наполеон»',
-      unitNominative: 'кусок «Наполеона»',
-      unitGenitive: 'куска «Наполеона»',
-      unitPlural: 'кусков «Наполеона»',
-      kcalPerUnit: 430,
-      emoji: '🍰'
+      name: 'любимый десерт',
+      titleLabel: 'Вкусный эквивалент',
+      unitNominative: 'порция',
+      unitGenitive: 'порции',
+      unitPlural: 'порций',
+      kcalPerUnit: 400,
+      emoji: '🔥'
     },
     restPhrases: {
       beforeFirstSet: ['Проверь технику в модальном окне перед стартом и включайся в работу.'],
@@ -55,6 +56,114 @@
     'Сильное тело начинается с решения не пропускать сегодня.',
     'Движение запускает жизнь. Дай телу ту нагрузку, которую оно заслуживает.',
     'Никакой магии — только ты, твой ритм и честная работа над собой.'
+  ];
+
+  // 50 ДРУЖЕСКИХ ПЕРСОНАЛИЗИРОВАННЫХ ФРАЗ ПО ОКОНЧАНИИ ТРЕНИРОВКИ (МУЖСКИЕ)
+  const FINISH_PHRASES_MALE = [
+    '{name}, мощная работа! Даже железо сегодня зауважало твой характер.',
+    '{name}, тренировка закрыта на чистое «отлично». Плечи шире, голова яснее!',
+    '{name}, вот это мужской подход к делу — ни одной отговорки, только результат.',
+    '{name}, ты сегодня на шаг впереди вчерашнего себя. Так держать!',
+    '{name}, отличный темп! Тело получило честную нагрузку и уже запускает рост.',
+    '{name}, красавчик! Вышел, отпахал и забрал свой прогресс без лишних слов.',
+    '{name}, дисциплина в действии: ещё одна галочка в твою копилку силы.',
+    '{name}, крутой финиш! Эндорфины в крови, спина ровная — день точно удался.',
+    '{name}, с таким настроем любая цель программы — лишь вопрос времени.',
+    '{name}, ни капли халтуры! Каждое повторение сегодня работало на твою форму.',
+    '{name}, ты поймал свой ритм на 100%. Отдыхай и восстанавливайся с гордостью.',
+    '{name}, сессия закрыта! Мышцы гудят, характер закаляется — всё по плану.',
+    '{name}, браво! Пока кто-то ищет мотивацию, ты просто берёшь и делаешь.',
+    '{name}, солидный объём работы! Твоё тело точно скажет спасибо завтра.',
+    '{name}, ещё одна тренировка в активе. Стабильность — твой главный козырь!',
+    '{name}, отлично поработал! Пульс в норме, заряд энергии на весь день обеспечен.',
+    '{name}, ты доказал, что хозяин своего графика и своей формы.',
+    '{name}, мощно закрыл программу! Осталось восполнить воду и спокойно выдохнуть.',
+    '{name}, настоящий боевой настрой от первого до последнего подхода!',
+    '{name}, форма строится именно из таких честных домашних сессий. Красавчик!',
+    '{name}, уровень выносливости снова подрос. Отличная работа, чемпион!',
+    '{name}, ни шагу назад — тренировка завершена, результат зафиксирован.',
+    '{name}, круто, что не сбавил темп до самого финала. Респект!',
+    '{name}, сегодня ты инвестировал полчаса в свою силу и здоровье. Лучшая сделка!',
+    '{name}, спина прямая, взгляд уверенный — «Твой ритм» снова сработал на ура.',
+    '{name}, отличная проработка! Мышцы получили нужный импульс для прогресса.',
+    '{name}, ты сделал это без лишнего шума, но с максимальной отдачей.',
+    '{name}, ещё один кирпичик в фундамент твоей лучшей физической формы.',
+    '{name}, классная сессия! Усталость приятная, а результат вполне реальный.',
+    '{name}, характер проверяется в последних подходах — и ты эту проверку прошёл.',
+    '{name}, твоя регулярность вызывает уважение. Продолжаем в том же духе!',
+    '{name}, финишная черта пройдена! Заслуженный отдых и чувство победы.',
+    '{name}, отличная техника и контроль на каждом движении. Так держать!',
+    '{name}, сегодня ты был сильнее лени и любых отговорок. Зачёт!',
+    '{name}, энергия на максимуме, стресс на нуле — идеальный итог тренировки.',
+    '{name}, шаг за шагом, подход за подходом — ты уверенно двигаешься вперёд.',
+    '{name}, крутой результат! Калории сожжены, тонус на высоте.',
+    '{name}, ты снова подтвердил, что в твоём ритме нет места слабине.',
+    '{name}, мощный заряд бодрости получен! Отлично закрыл тренировочный день.',
+    '{name}, гордись собой: ты не пропустил и отработал программу полностью.',
+    '{name}, каждая такая тренировка делает тебя выносливее и собраннее.',
+    '{name}, финал на высшем уровне! Теперь — вода, питание и восстановление.',
+    '{name}, ты задал отличную планку на сегодня. Отдыхай, заслуженно!',
+    '{name}, железная выдержка! Программа дня выполнена без компромиссов.',
+    '{name}, вот так выглядит настоящий прогресс — без магии, за счёт твоих усилий.',
+    '{name}, супер! Тело в тонусе, настроение на подъёме, цель становится ближе.',
+    '{name}, ты отработал каждый подход как профи. Отличный день!',
+    '{name}, ещё одна победа над диваном в сухую. Так держать, {name}!',
+    '{name}, отличный финиш! Твой организм уже начал становиться крепче.',
+    '{name}, тренировка в копилке! С каждым разом ты всё увереннее в своём ритме.'
+  ];
+
+  // 50 ДРУЖЕСКИХ ПЕРСОНАЛИЗИРОВАННЫХ ФРАЗ ПО ОКОНЧАНИИ ТРЕНИРОВКИ (ЖЕНСКИЕ)
+  const FINISH_PHRASES_FEMALE = [
+    '{name}, ты просто космос! Осанка королевы и минус один повод сомневаться в себе.',
+    '{name}, блестящая тренировка! Лёгкость в теле, сияние в глазах — ты молодец!',
+    '{name}, горжусь тобой! Никаких отговорок — только твоя энергия и грация.',
+    '{name}, тренировка закрыта на «отлично»! Ты сегодня стала ещё ближе к форме мечты.',
+    '{name}, умница! Полчаса для себя — и настроение сразу взлетело до небес.',
+    '{name}, вот это ритм! Каждое движение было точным, красивым и осознанным.',
+    '{name}, ты справилась великолепно! Приятный тонус в мышцах и море эндорфинов.',
+    '{name}, ещё одна победа в твоей копилке! Твоя регулярность восхищает.',
+    '{name}, супер-результат! Тело благодарно за заботу, а ты просто неотразима.',
+    '{name}, ты поймала свой идеальный темп! Отдохни, выпей воды и улыбнись себе.',
+    '{name}, браво, {name}! Сила, гибкость и уверенность в каждом шаге после такой сессии.',
+    '{name}, ты сделала это красиво и без суеты. Настоящее удовольствие наблюдать твой прогресс!',
+    '{name}, минус стресс, плюс энергия и подтянутый силуэт. Идеальный баланс!',
+    '{name}, твоя дисциплина творит чудеса — шаг за шагом ты создаёшь фигуру мечты.',
+    '{name}, потрясающая отдача от первого до последнего подхода! Так держать!',
+    '{name}, ты сегодня выбрала себя и своё здоровье — и это самое правильное решение.',
+    '{name}, лёгкость, тонус и гордость за себя — вот твой главный трофей сегодня!',
+    '{name}, умничка! Даже если сначала не хотелось, ты включилась и блестяще финишировала.',
+    '{name}, с таким настроем любой этап программы покорится тебе играючи!',
+    '{name}, ты сегодня на высоте! Красивая техника и отличный расход энергии.',
+    '{name}, ещё одна тренировка позади, а впереди — ещё больше лёгкости и уверенности.',
+    '{name}, твоё тело расцветает с каждой такой сессией. Продолжай в своём ритме!',
+    '{name}, великолепный финиш! Заслуженный отдых и чувство приятной гордости.',
+    '{name}, ты доказала себе, что можешь всё, когда действуешь регулярно и с любовью к себе.',
+    '{name}, классная работа! Спинка ровная, мышцы в тонусе, настроение на максимуме.',
+    '{name}, сегодня ты подарила себе заряд бодрости на весь оставшийся день!',
+    '{name}, ни капли сомнений — ты двигаешься к своей цели уверенно и красиво.',
+    '{name}, восхитительный темп! Каждая минута этой тренировки работала на твой результат.',
+    '{name}, ты большая молодец! Осталось восстановить силы и наслаждаться эффектом.',
+    '{name}, гармония движения и характера — вот что делает тебя особенной, {name}!',
+    '{name}, финишная ленточка твоя! Отличная проработка и море позитивной энергии.',
+    '{name}, ты снова в своём лучшем ритме! Тело запоминает эту лёгкость и силу.',
+    '{name}, прекрасная сессия! С каждой тренировкой ты становишься выносливее и стройнее.',
+    '{name}, ты справилась на все сто! Улыбнись своему отражению — ты это заслужила.',
+    '{name}, супер-энергия! Тренировка завершена, а бодрость останется с тобой надолго.',
+    '{name}, маленький шаг сегодня — большой результат совсем скоро. Ты умница!',
+    '{name}, как же круто ты отработала! Никакой спешки, максимум пользы для фигуры.',
+    '{name}, ты сегодня просто сияешь! Отличная тренировка в твоей личной коллекции.',
+    '{name}, гордись каждым выполненным подходом — ты стала ещё сильнее и грациознее.',
+    '{name}, твой ритм вдохновляет! Отдыхай с чувством выполненного на «отлично» дела.',
+    '{name}, замечательный результат! Калории сожжены, а настроение на самом пике.',
+    '{name}, ты не просто потренировалась — ты перезагрузила тело и мысли.',
+    '{name}, браво! Твоя настойчивость и мягкая сила дают потрясающий результат.',
+    '{name}, ещё один день в твою пользу! Продолжай бережно и уверенно идти вперёд.',
+    '{name}, невероятная молодчина! Тело откликается на твою заботу тонусом и лёгкостью.',
+    '{name}, всё получилось идеально! Теперь время для воды, отдыха и приятных дел.',
+    '{name}, ты сделала этот день ярче и продуктивнее. Отличный финиш, {name}!',
+    '{name}, с каждой тренировкой твоя выносливость растёт, а движения становятся ещё красивее.',
+    '{name}, полная победа над усталостью и ленью! Ты сегодня настоящая звезда.',
+    '{name}, тренировка закрыта! Спасибо себе за старания — ты на верном пути.'
   ];
 
   const catalog = window.RitmCatalog;
@@ -190,6 +299,7 @@
   let activeModalPhase = 0;
   let modalAutoplay = true;
   let modalAutoId = null;
+  let lastWorkoutSummaryShareText = '';
 
   let player = {
     active: false,
@@ -236,6 +346,41 @@
   function pickRandom(arr) {
     if (!Array.isArray(arr) || arr.length === 0) return '';
     return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function getGuiltyPleasureConfig() {
+    const gp = profile.guiltyPleasure || {};
+    return {
+      name: gp.name || 'любимый десерт',
+      titleLabel: gp.titleLabel || `Эквивалент (${gp.name || 'вкусняшки'})`,
+      unitNominative: gp.unitNominative || 'порция',
+      unitGenitive: gp.unitGenitive || 'порции',
+      unitPlural: gp.unitPlural || 'порций',
+      kcalPerUnit: Number(gp.kcalPerUnit) > 0 ? Number(gp.kcalPerUnit) : 400,
+      emoji: gp.emoji || '🔥',
+      iconSvg: gp.iconSvg || '',
+      jokes: gp.jokes || {}
+    };
+  }
+
+  function formatGuiltyUnits(pieces, gp) {
+    const isExactInt = Math.abs(pieces - Math.round(pieces)) < 0.05;
+    if (isExactInt) {
+      const whole = Math.round(pieces);
+      const label = pluralize(whole, gp.unitNominative, gp.unitGenitive, gp.unitPlural);
+      return `${whole} ${label}`;
+    }
+    const formatted = pieces.toFixed(1).replace('.', ',');
+    return `${formatted} ${gp.unitGenitive}`;
+  }
+
+  function renderGuiltyIcon(el, gp) {
+    if (!el) return;
+    if (gp.iconSvg) {
+      el.innerHTML = gp.iconSvg;
+    } else {
+      el.textContent = gp.emoji;
+    }
   }
 
   function setFeedback(msg) {
@@ -802,6 +947,7 @@
     const prevEx = player.exIndex > 0 ? player.exercises[player.exIndex - 1] : null;
     const remaining = Math.max(1, player.totalSets - player.setIndex + 1);
     const setsWord = pluralize(remaining, 'подход', 'подхода', 'подходов');
+    const userName = profile.userName || 'Атлет';
 
     let template = '';
     if (contextType === 'beforeFirstSet') {
@@ -813,6 +959,7 @@
     }
 
     return template
+      .replace(/\{name\}/g, userName)
       .replace(/\{currentExercise\}/g, curEx ? curEx.name : '')
       .replace(/\{prevExercise\}/g, prevEx ? prevEx.name : '')
       .replace(/\{nextExercise\}/g, curEx ? curEx.name : '')
@@ -974,15 +1121,6 @@
         : 'Без инвентаря';
     }
 
-    byId('player-exercise-muscles').textContent = (curEx.muscles || []).join(', ');
-
-    const weightEl = byId('player-exercise-weight');
-    if (weightEl) {
-      weightEl.textContent = player.mode === 'workout' && catalog && typeof catalog.getRecommendedWeightHint === 'function'
-        ? catalog.getRecommendedWeightHint(curEx, state.level, profile.inventory)
-        : '';
-    }
-
     byId('btn-youtube-link').href = curEx.youtubeUrl || 'https://www.youtube.com';
 
     const coachBox = byId('player-coach-box');
@@ -1040,23 +1178,73 @@
     }
   }
 
-  async function recordCompletedWorkout(customEntry) {
+  // --- ИТОГОВОЕ ОКНО ПОСЛЕ ТРЕНИРОВКИ ---
+  function getPersonalizedFinishPhrase() {
+    const isFemale = profile.gender === 'female';
+    const customPool = Array.isArray(profile.finishPhrases) && profile.finishPhrases.length > 0
+      ? profile.finishPhrases
+      : (isFemale ? FINISH_PHRASES_FEMALE : FINISH_PHRASES_MALE);
+    const raw = pickRandom(customPool);
+    const userName = profile.userName || (isFemale ? 'Красавица' : 'Атлет');
+    return raw.replace(/\{name\}/g, userName);
+  }
+
+  function openWorkoutCompleteOverlay(summary) {
+    const overlay = byId('workout-complete-overlay');
+    if (!overlay) return;
+
+    const gp = getGuiltyPleasureConfig();
+    const pieces = summary.kcal / gp.kcalPerUnit;
+    const formattedPieces = pieces.toFixed(1).replace('.', ',');
+    const personalPhrase = getPersonalizedFinishPhrase();
+
+    byId('complete-stage-title').textContent = `Этап ${summary.stage} · День ${summary.dayNumber} закрыт`;
+    byId('complete-stage-sub').textContent = summary.stageLeveledUp
+      ? `🎉 Этап ${summary.stage} пройден на 100%! Открыт Этап ${summary.nextStage}.`
+      : `Прогресс этапа ${summary.stage}: ${summary.stageWorkoutsDone} из ${WORKOUTS_PER_STAGE} тренировок`;
+
+    byId('complete-personal-phrase').textContent = personalPhrase;
+    byId('complete-kcal-val').textContent = `~${summary.kcal} ккал`;
+    byId('complete-duration-val').textContent = `~${summary.durationMin} мин`;
+
+    renderGuiltyIcon(byId('complete-dessert-emoji'), gp);
+    const dessertTextEl = byId('complete-dessert-text');
+    if (dessertTextEl) {
+      dessertTextEl.textContent = `+${formattedPieces} ${gp.unitGenitive} в копилку`;
+    }
+
+    lastWorkoutSummaryShareText =
+      `ТВОЙ РИТМ: Этап ${summary.stage} · День ${summary.dayNumber} закрыт! Сожгли ~${summary.kcal} ккал за ~${summary.durationMin} мин.`;
+
+    overlay.classList.remove('hidden');
+  }
+
+  async function recordCompletedWorkout(customEntry, showCompleteScreen = false) {
     const data = getCurrentWorkoutData();
+    const completedStage = state.stage;
+    const completedDayNumber = data.dayNumber;
+    const burnedKcal = data.estKcal;
+    const durationMin = data.estDurationMin;
+
     state.history.push(customEntry || {
       date: todayIso(),
       title: data.title,
-      stage: state.stage,
+      stage: completedStage,
       level: data.lvlCfg.label,
-      durationMin: data.estDurationMin,
-      kcal: data.estKcal
+      durationMin,
+      kcal: burnedKcal
     });
 
     state.dayIndex = (state.dayIndex + 1) % 3;
 
     state.stageWorkouts = (state.stageWorkouts || 0) + 1;
+    let stageLeveledUp = false;
+    let nextStage = state.stage;
+
     if (state.stageWorkouts >= WORKOUTS_PER_STAGE) {
-      const completedStage = state.stage;
+      stageLeveledUp = true;
       state.stage = state.stage >= 3 ? 1 : state.stage + 1;
+      nextStage = state.stage;
       state.stageWorkouts = 0;
       state.dayIndex = 0;
 
@@ -1071,6 +1259,18 @@
 
     await saveState(true, false);
     renderAll();
+
+    if (showCompleteScreen) {
+      openWorkoutCompleteOverlay({
+        stage: completedStage,
+        dayNumber: completedDayNumber,
+        kcal: burnedKcal,
+        durationMin,
+        stageWorkoutsDone: stageLeveledUp ? WORKOUTS_PER_STAGE : state.stageWorkouts,
+        stageLeveledUp,
+        nextStage
+      });
+    }
   }
 
   async function finishSession(saveWorkoutRecord) {
@@ -1080,7 +1280,7 @@
     byId('player-overlay').classList.add('hidden');
 
     if (saveWorkoutRecord) {
-      await recordCompletedWorkout();
+      await recordCompletedWorkout(null, true);
       switchTab('workout');
     }
   }
@@ -1093,30 +1293,23 @@
     byId('stat-total-workouts').textContent = totalWorkouts;
     byId('stat-total-kcal').textContent = totalKcal;
 
-    const gp = profile.guiltyPleasure || {
-      unitNominative: 'кусок «Наполеона»',
-      unitGenitive: 'куска «Наполеона»',
-      unitPlural: 'кусков «Наполеона»',
-      kcalPerUnit: 430,
-      emoji: '🍰'
-    };
+    const gp = getGuiltyPleasureConfig();
+    const pieces = totalKcal / gp.kcalPerUnit;
+    const formattedCount = formatGuiltyUnits(pieces, gp);
 
-    const kcalPerUnit = gp.kcalPerUnit || 430;
-    const pieces = totalKcal / kcalPerUnit;
-    const wholePieces = Math.floor(pieces);
-    const exactFormatted = pieces % 1 === 0 ? String(pieces) : pieces.toFixed(1).replace('.', ',');
-    const unitLabel = pluralize(wholePieces, gp.unitNominative, gp.unitGenitive, gp.unitPlural);
+    const titleEl = byId('napoleon-title');
+    if (titleEl) titleEl.textContent = gp.titleLabel;
 
-    byId('napoleon-emoji').textContent = gp.emoji || '🍰';
-    byId('napoleon-count').textContent = `${exactFormatted} ${unitLabel} (по ${kcalPerUnit} ккал)`;
+    renderGuiltyIcon(byId('napoleon-emoji'), gp);
+    byId('napoleon-count').textContent = `${formattedCount} (по ${gp.kcalPerUnit} ккал)`;
 
-    let joke = 'Первая тренировка откроет счёт сожжённым десертам!';
+    let joke = gp.jokes.zero || 'Первая тренировка откроет вкусный счёт сожжённым калориям!';
     if (pieces >= 5) {
-      joke = 'Целый десертный запас уже превратился в рабочую энергию!';
+      joke = gp.jokes.high || `Уже ${formattedCount} переплавлено в чистую энергию и форму!`;
     } else if (pieces >= 2) {
-      joke = 'Уже больше двух кусков «Наполеона» отработано в зале. Отличный темп!';
+      joke = gp.jokes.medium || 'Больше двух порций уже отработано на тренировках. Отличный темп!';
     } else if (pieces > 0) {
-      joke = 'Десертный счёт открыт — двигаемся к полноценному «Наполеону» без угрызений совести.';
+      joke = gp.jokes.started || 'Счёт открыт — продолжаем в своём ритме без угрызений совести!';
     }
     byId('napoleon-joke').textContent = joke;
 
@@ -1502,7 +1695,7 @@
           level: data.lvlCfg.label,
           durationMin: data.estDurationMin,
           kcal: data.estKcal
-        });
+        }, false);
       });
     }
 
@@ -1567,6 +1760,35 @@
       openTechModalBtn.addEventListener('click', () => {
         const curEx = player.exercises[player.exIndex];
         if (curEx) openExerciseModal(curEx);
+      });
+    }
+
+    const completeCloseBtn = byId('btn-complete-close');
+    if (completeCloseBtn) {
+      completeCloseBtn.addEventListener('click', () => {
+        byId('workout-complete-overlay').classList.add('hidden');
+      });
+    }
+
+    const completeShareBtn = byId('btn-complete-share');
+    if (completeShareBtn) {
+      completeShareBtn.addEventListener('click', async () => {
+        const text = lastWorkoutSummaryShareText || 'Закрыл тренировку в приложении ТВОЙ РИТМ!';
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: 'ТВОЙ РИТМ', text });
+            return;
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          completeShareBtn.textContent = '✓ Результат скопирован';
+          setTimeout(() => {
+            completeShareBtn.textContent = '📤 Поделиться результатом';
+          }, 2000);
+        }
       });
     }
 

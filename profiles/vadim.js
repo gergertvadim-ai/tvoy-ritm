@@ -8,23 +8,30 @@ window.RITM_PROFILE = {
   welcomeSlogan: 'Вадим, это Твой ритм',
   welcomeSubtitle: 'Чёткий темп, понятная нагрузка и прогресс без лишнего шума.',
   defaultLevel: 'experienced', // 'beginner' | 'experienced' | 'expert'
-  defaultGoal: 'toning_strength', // 'toning_strength' | 'strength_base' | 'fat_burn'
+  defaultGoal: 'toning', // 'comeback' | 'weight_loss' | 'toning' | 'strength'
 
   inventory: ['dumbbells_3_10', 'barbell', 'jump_rope', 'band', 'ankle_weights_1'],
 
   guiltyPleasure: {
-    name: 'торт «Наполеон»',
-    unitNominative: 'кусок «Наполеона»',
-    unitGenitive: 'куска «Наполеона»',
-    unitPlural: 'кусков «Наполеона»',
-    kcalPerUnit: 430,
-    emoji: '🍰'
+    name: 'чизбургер из Бургер Кинга',
+    titleLabel: 'Эквивалент в чизбургерах',
+    unitNominative: 'чизбургер из Бургер Кинга',
+    unitGenitive: 'чизбургера из Бургер Кинга',
+    unitPlural: 'чизбургеров из Бургер Кинга',
+    kcalPerUnit: 286,
+    emoji: '🍔',
+    jokes: {
+      zero: 'Первая тренировка откроет счёт отработанным бургерам!',
+      started: 'Счёт открыт — первый чизбургер уже в процессе отработки!',
+      medium: 'Больше двух чизбургеров переведено в чистую энергию. Мощный темп!',
+      high: 'Солидный бургер-сет уже сгорел в твоём рабочем ритме!'
+    }
   },
 
   cloud: {
     supabaseUrl: 'https://vocynzrxffujhuwuwaoz.supabase.co',
     supabasePublishableKey: 'sb_publishable_dYdq1rGdxc54dBFoSY5PIg_E2HXe1J1',
-    syncToken: 'RTM-VDM-8492-X7A1'
+    syncToken: 'RTM-VDM-8492-X7A2'
   },
 
   restPhrases: {

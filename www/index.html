@@ -141,7 +141,7 @@
               <span class="metric-lbl">длительность</span>
             </div>
             <div class="metric-item">
-              <span id="metric-kcal" class="metric-val">~280</span>
+              <span id="metric-kcal" class="metric-val">~180</span>
               <span class="metric-lbl">ккал</span>
             </div>
           </div>
@@ -181,14 +181,14 @@
 
           <div id="napoleon-card" class="napoleon-box">
             <div class="napoleon-header">
-              <span id="napoleon-emoji" class="napoleon-emoji">🍰</span>
+              <span id="napoleon-emoji" class="napoleon-emoji">🔥</span>
               <div>
-                <div class="napoleon-title">Эквивалент в «Наполеонах»</div>
-                <div id="napoleon-count" class="napoleon-count">0 кусков «Наполеона» (по 430 ккал)</div>
+                <div id="napoleon-title" class="napoleon-title">Вкусный эквивалент</div>
+                <div id="napoleon-count" class="napoleon-count">0 порций</div>
               </div>
             </div>
             <p id="napoleon-joke" class="napoleon-joke">
-              Первая тренировка откроет счёт сожжённым десертам!
+              Первая тренировка откроет счёт сожжённым калориям!
             </p>
           </div>
         </div>
@@ -365,7 +365,7 @@
       </nav>
     </div>
 
-    <!-- ПОЛНОЭКРАННЫЙ ПЛЕЕР -->
+    <!-- ПОЛНОЭКРАННЫЙ ПЛЕЕР (БЕЗ СКРОЛЛА, ВАРИАНТ А) -->
     <div id="player-overlay" class="player-overlay hidden">
       <div class="player-topbar">
         <button id="btn-player-skip" class="btn-skip-top" type="button">Пропустить ⏭</button>
@@ -378,16 +378,19 @@
       </div>
 
       <div class="player-body">
-        <div id="player-step-meta" class="player-step-meta">Упражнение 1 из 5 · Подход 1 из 4</div>
-        <h2 id="player-title" class="player-exercise-title">Гоблет-приседания с гантелью</h2>
+        <div class="player-header-group">
+          <div id="player-step-meta" class="player-step-meta">Упражнение 1 из 5 · Подход 1 из 4</div>
+          <h2 id="player-title" class="player-exercise-title">Гоблет-приседания с гантелью</h2>
 
-        <!-- ИНВЕНТАРЬ ТЕКУЩЕГО УПРАЖНЕНИЯ -->
-        <div id="player-gear-pill" class="player-gear-pill">
-          <span class="player-gear-icon">🎒</span>
-          <span class="player-gear-label">Инвентарь:</span>
-          <span id="player-exercise-gear" class="player-gear-val">Без инвентаря</span>
+          <!-- ИНВЕНТАРЬ ТЕКУЩЕГО УПРАЖНЕНИЯ -->
+          <div id="player-gear-pill" class="player-gear-pill">
+            <span class="player-gear-icon">🎒</span>
+            <span class="player-gear-label">Инвентарь:</span>
+            <span id="player-exercise-gear" class="player-gear-val">Без инвентаря</span>
+          </div>
         </div>
 
+        <!-- ПЕРСОНАЛЬНАЯ ФРАЗА МЕЖДУ ПОДХОДАМИ -->
         <div id="player-coach-box" class="coach-phrase-box hidden">
           <span class="coach-dot"></span>
           <p id="player-coach-text" class="coach-phrase-text"></p>
@@ -411,22 +414,14 @@
           <div id="player-reps-display" class="reps-target hidden">12–15 повторений</div>
         </div>
 
-        <!-- КОМПАКТНАЯ ИНФОРМАЦИЯ И КНОПКА СХЕМЫ В МОДАЛЬНОМ ОКНЕ -->
-        <div class="player-info-card">
-          <div class="tech-muscles-row" style="margin-top:0; padding-top:0; border-top:none;">
-            <span class="tech-muscles-label">Работают мышцы:</span>
-            <span id="player-exercise-muscles" class="tech-muscles-val">Квадрицепсы, ягодичные, кор</span>
-          </div>
-          <div id="player-exercise-weight" class="exercise-row-weight" style="margin-top:6px;"></div>
-
-          <div class="player-quick-actions">
-            <button id="btn-open-tech-modal" class="btn-secondary btn-tech-modal" type="button">
-              📐 Схема выполнения
-            </button>
-            <a id="btn-youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube">
-              ▶ Видео на YouTube
-            </a>
-          </div>
+        <!-- КНОПКИ СХЕМЫ И ВИДЕО ПО ДИЗАЙНУ -->
+        <div class="player-quick-actions">
+          <button id="btn-open-tech-modal" class="btn-secondary btn-tech-modal" type="button">
+            📐 Схема выполнения
+          </button>
+          <a id="btn-youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube">
+            ▶ Видео на YouTube
+          </a>
         </div>
       </div>
 
@@ -436,7 +431,55 @@
       </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО СХЕМЫ УПРАЖНЕНИЯ -->
+    <!-- ПОЛНОЭКРАННОЕ ИТОГОВОЕ ОКНО ПОСЛЕ ТРЕНИРОВКИ -->
+    <div id="workout-complete-overlay" class="complete-overlay hidden">
+      <div class="complete-glow"></div>
+      <div class="complete-inner">
+        <div class="complete-top-badge">
+          <span class="complete-trophy">🏆</span>
+          <span>ТРЕНИРОВКА ЗАВЕРШЕНА</span>
+        </div>
+
+        <h2 id="complete-stage-title" class="complete-stage-title">Этап 1 · День 1 закрыт</h2>
+        <p id="complete-stage-sub" class="complete-stage-sub">Прогресс этапа: 1 из 12 тренировок</p>
+
+        <div class="complete-phrase-card">
+          <div class="complete-phrase-tag">ТВОЙ РИТМ</div>
+          <p id="complete-personal-phrase" class="complete-personal-phrase"></p>
+        </div>
+
+        <div class="complete-stats-grid">
+          <div class="complete-stat-box">
+            <span class="complete-stat-label">Сожгли</span>
+            <span id="complete-kcal-val" class="complete-stat-value accent-text">~180 ккал</span>
+          </div>
+          <div class="complete-stat-box">
+            <span class="complete-stat-label">Время в ритме</span>
+            <span id="complete-duration-val" class="complete-stat-value">~28 мин</span>
+          </div>
+        </div>
+
+        <div class="complete-dessert-pill">
+          <span id="complete-dessert-emoji">🔥</span>
+          <span id="complete-dessert-text">+0,0 порции в копилку</span>
+        </div>
+
+        <p class="complete-disclaimer">
+          * Количество сожжённых калорий указано среднее и рассчитывается ориентировочно по объёму и интенсивности выбранной программы.
+        </p>
+
+        <div class="complete-actions">
+          <button id="btn-complete-close" class="btn-primary btn-hero" type="button">
+            Отлично! На главный экран
+          </button>
+          <button id="btn-complete-share" class="btn-secondary btn-full" type="button">
+            📤 Поделиться результатом
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО СХЕМЫ УПРАЖНЕНИЯ (С КНОПКОЙ АВТО) -->
     <div id="modal-exercise" class="modal-backdrop hidden">
       <div class="modal-card">
         <div class="modal-header">

@@ -16,7 +16,7 @@
       sets: 3,
       reps: '10–12 повторений',
       restMultiplier: 1.15,
-      kcalPerEx: 42,
+      kcalPerEx: 28,
       minPerEx: 4.5
     },
     experienced: {
@@ -25,7 +25,7 @@
       sets: 4,
       reps: '12–15 повторений',
       restMultiplier: 1.0,
-      kcalPerEx: 56,
+      kcalPerEx: 36,
       minPerEx: 5.5
     },
     expert: {
@@ -34,7 +34,7 @@
       sets: 4,
       reps: '15–20 повторений',
       restMultiplier: 0.85,
-      kcalPerEx: 72,
+      kcalPerEx: 45,
       minPerEx: 6.5
     }
   };
@@ -1732,9 +1732,16 @@
       12,
       Math.round(picked.length * lvlCfg.minPerEx * (0.9 + normalizedStage * 0.08))
     );
+    const genderKcalMult = normalizedGender === 'female' ? 0.72 : 1.0;
     const estKcal = Math.max(
-      90,
-      Math.round(picked.length * lvlCfg.kcalPerEx * (goal.kcalMult || 1) * (0.92 + normalizedStage * 0.07))
+      55,
+      Math.round(
+        picked.length *
+          lvlCfg.kcalPerEx *
+          (goal.kcalMult || 1) *
+          (0.92 + normalizedStage * 0.07) *
+          genderKcalMult
+      )
     );
 
     const musclesSet = new Set();
