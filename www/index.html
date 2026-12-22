@@ -193,7 +193,7 @@
           </div>
         </div>
 
-        <div style="margin-bottom:14px;">
+        <div style="margin-bottom:14px;" class="hidden">
           <button id="btn-add-test-workout" class="btn-ghost-sm btn-full" type="button">
             + Тест-запись тренировки (для проверки ачивок, этапов и графика)
           </button>
@@ -340,7 +340,7 @@
 
         <div class="card">
           <h3 class="card-title">Облачный сейф и резервная копия</h3>
-          <p id="settings-token-info" class="setting-desc mb-12">Ключ сейфа: —</p>
+          <p id="settings-token-info" class="setting-desc mb-12 hidden">Ключ сейфа: —</p>
           <p id="settings-action-feedback" class="accent-text mb-12" style="font-size:12px; font-weight:700;"></p>
           <div class="backup-actions">
             <button id="btn-sync-now" class="btn-secondary" type="button">☁ Сохранить в облако</button>
@@ -380,7 +380,12 @@
       <div class="player-body">
         <div class="player-header-group">
           <div id="player-step-meta" class="player-step-meta">Упражнение 1 из 5 · Подход 1 из 4</div>
-          <h2 id="player-title" class="player-exercise-title">Гоблет-приседания с гантелью</h2>
+          <div class="player-ex-title-row">
+            <h2 id="player-title" class="player-exercise-title">Гоблет-приседания с гантелью</h2>
+            <button id="btn-swap-exercise" type="button" class="btn-swap-inline" title="Заменить упражнение">
+              ⇄ Заменить
+            </button>
+          </div>
 
           <!-- ИНВЕНТАРЬ ТЕКУЩЕГО УПРАЖНЕНИЯ -->
           <div id="player-gear-pill" class="player-gear-pill">
@@ -515,6 +520,20 @@
         <a id="modal-youtube-btn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube btn-full">
           ▶ Открыть подборку видео на YouTube
         </a>
+      </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ЗАМЕНЫ УПРАЖНЕНИЯ -->
+    <div id="modal-swap-exercise" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">Заменить упражнение</h3>
+          <button class="modal-close" data-close-modal="modal-swap-exercise" type="button">✕</button>
+        </div>
+        <p class="muted-hint mb-12">
+          Выберите альтернативу на ту же группу мышц с учётом вашего инвентаря:
+        </p>
+        <div id="swap-alternatives-list" class="swap-list"></div>
       </div>
     </div>
 

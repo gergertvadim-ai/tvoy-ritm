@@ -58,7 +58,6 @@
     'Никакой магии — только ты, твой ритм и честная работа над собой.'
   ];
 
-  // 50 ДРУЖЕСКИХ ПЕРСОНАЛИЗИРОВАННЫХ ФРАЗ ПО ОКОНЧАНИИ ТРЕНИРОВКИ (МУЖСКИЕ)
   const FINISH_PHRASES_MALE = [
     '{name}, мощная работа! Даже железо сегодня зауважало твой характер.',
     '{name}, тренировка закрыта на чистое «отлично». Плечи шире, голова яснее!',
@@ -112,7 +111,6 @@
     '{name}, тренировка в копилке! С каждым разом ты всё увереннее в своём ритме.'
   ];
 
-  // 50 ДРУЖЕСКИХ ПЕРСОНАЛИЗИРОВАННЫХ ФРАЗ ПО ОКОНЧАНИИ ТРЕНИРОВКИ (ЖЕНСКИЕ)
   const FINISH_PHRASES_FEMALE = [
     '{name}, ты просто космос! Осанка королевы и минус один повод сомневаться в себе.',
     '{name}, блестящая тренировка! Лёгкость в теле, сияние в глазах — ты молодец!',
@@ -676,7 +674,6 @@
     });
   }
 
-  // --- ДОСТИЖЕНИЯ И КАРТОЧКА ДЛЯ СОЦСЕТЕЙ ---
   function getAchievementIconSvg(iconName) {
     const icons = {
       flame: '<path d="M12 3c1.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.3 2.5-5.7.2 1.8 1.2 2.7 2.5 2.7 0-2.5-.5-5 0-7Z" fill="currentColor"/>',
@@ -884,7 +881,6 @@
     });
   }
 
-  // --- МОДАЛЬНОЕ ОКНО СХЕМЫ УПРАЖНЕНИЯ (ТОЛЬКО ПО КНОПКЕ) ---
   function startModalAutoplay() {
     clearInterval(modalAutoId);
     modalAutoId = setInterval(() => {
@@ -940,7 +936,52 @@
     });
   }
 
-  // --- ФРАЗЫ НА ПЕРЕРЫВАХ ---
+  // --- МОДАЛЬНОЕ ОКНО ЗАМЕНЫ УПРАЖНЕНИЯ (2 НОВЫЕ АЛЬТЕРНАТИВЫ) ---
+  function openSwapExerciseModal() {
+    if (player.mode === 'warmup') return;
+    const curEx = player.exercises[player.exIndex];
+    if (!curEx) return;
+    const modal = byId('modal-swap-exercise');
+    const listEl = byId('swap-alternatives-list');
+    if (!modal || !listEl) return;
+
+    const alts = catalog && typeof catalog.getAlternativesForExercise === 'function'
+      ? catalog.getAlternativesForExercise(curEx.id, profile.inventory)
+      : [];
+
+    listEl.innerHTML = '';
+    if (alts.length === 0) {
+      listEl.innerHTML = '<p class="muted-hint">Для текущего инвентаря нет подходящих альтернатив.</p>';
+    } else {
+      alts.forEach((alt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swap-option-card';
+        const gearTxt = catalog.getExerciseGearText(alt, profile.inventory);
+        btn.innerHTML = `
+          <div class="swap-option-name">${alt.name}</div>
+          <div class="swap-option-meta">Мышцы: ${(alt.muscles || []).join(', ')} · 🎒 ${gearTxt}</div>
+        `;
+        btn.addEventListener('click', () => {
+          player.exercises[player.exIndex] = alt;
+          player.setIndex = 1;
+          player.phase = 'prepare';
+          player.paused = false;
+          player.totalSeconds = 20;
+          player.secondsLeft = 20;
+          const pauseBtn = byId('btn-player-pause');
+          if (pauseBtn) pauseBtn.textContent = 'Пауза';
+          modal.classList.add('hidden');
+          renderPlayer('beforeNextExercise');
+          startPlayerTimer();
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    modal.classList.remove('hidden');
+  }
+
   function buildCoachPhrase(contextType) {
     const phrases = profile.restPhrases || {};
     const curEx = player.exercises[player.exIndex];
@@ -967,7 +1008,6 @@
       .replace(/\{setsWord\}/g, setsWord);
   }
 
-  // --- КРУГОВОЙ ТАЙМЕР В ПЛЕЕРЕ ---
   function updateTimerRing() {
     const ringEl = byId('player-timer-ring-progress');
     if (!ringEl) return;
@@ -981,7 +1021,15 @@
     ringEl.style.stroke = player.mode === 'warmup' ? 'var(--accent-lime)' : 'var(--accent-coral)';
   }
 
-  // --- ПЛЕЕР ---
+  function getExerciseWorkSeconds(ex) {
+    if (!ex || !ex.isTimed) return 0;
+    const byLvl = ex.workSecByLevel || {};
+    if (byLvl[state.level]) return Number(byLvl[state.level]);
+    if (state.level === 'beginner') return 60;
+    if (state.level === 'expert') return 180;
+    return 120;
+  }
+
   function startSession(mode) {
     clearInterval(player.timerId);
 
@@ -999,7 +1047,7 @@
       player.totalSeconds = player.exercises[0].durationSec;
       player.secondsLeft = player.totalSeconds;
     } else {
-      player.exercises = workoutData.exercises;
+      player.exercises = workoutData.exercises.slice();
       player.totalSets = workoutData.setsPerExercise;
       player.phase = 'prepare';
       player.totalSeconds = 20;
@@ -1024,6 +1072,9 @@
     player.timerId = setInterval(() => {
       if (!player.active || player.paused) return;
 
+      const curEx = player.exercises[player.exIndex];
+      const isTimedWork = player.phase === 'work' && curEx && curEx.isTimed;
+
       if (player.mode === 'warmup') {
         player.secondsLeft -= 1;
         if (player.secondsLeft <= 0) {
@@ -1038,6 +1089,13 @@
           beginWorkSet();
           return;
         }
+      } else if (isTimedWork) {
+        player.secondsLeft -= 1;
+        if (player.secondsLeft <= 0) {
+          playSignal();
+          advanceStep();
+          return;
+        }
       }
 
       byId('player-timer-display').textContent = formatTime(player.secondsLeft);
@@ -1047,6 +1105,12 @@
 
   function beginWorkSet() {
     player.phase = 'work';
+    const curEx = player.exercises[player.exIndex];
+    if (curEx && curEx.isTimed) {
+      const workSec = getExerciseWorkSeconds(curEx);
+      player.totalSeconds = workSec;
+      player.secondsLeft = workSec;
+    }
     renderPlayer();
   }
 
@@ -1114,6 +1178,11 @@
 
     byId('player-title').textContent = curEx.name;
 
+    const swapBtn = byId('btn-swap-exercise');
+    if (swapBtn) {
+      swapBtn.classList.toggle('hidden', player.mode === 'warmup');
+    }
+
     const gearEl = byId('player-exercise-gear');
     if (gearEl) {
       gearEl.textContent = catalog && typeof catalog.getExerciseGearText === 'function'
@@ -1132,6 +1201,8 @@
     const repsDisplay = byId('player-reps-display');
     const primaryBtn = byId('btn-player-primary');
     const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
+    const workSec = curEx.isTimed ? getExerciseWorkSeconds(curEx) : 0;
+    const workLabel = workSec ? `${Math.round(workSec / 60)} мин` : '';
 
     if (player.mode === 'warmup') {
       coachBox.classList.add('hidden');
@@ -1153,7 +1224,7 @@
       if (timerSub) timerSub.textContent = 'старт через';
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = `Цель: ${lvlCfg.reps}`;
+      repsDisplay.textContent = curEx.isTimed ? `Цель: прыгать ${workLabel}` : `Цель: ${lvlCfg.reps}`;
       primaryBtn.textContent = '▶ Начать 1-й подход';
     } else if (player.phase === 'rest') {
       coachText.textContent = buildCoachPhrase('betweenSets');
@@ -1165,8 +1236,21 @@
       if (timerSub) timerSub.textContent = 'отдых';
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = `Далее: подход ${player.setIndex} из ${player.totalSets} (${lvlCfg.reps})`;
+      repsDisplay.textContent = curEx.isTimed
+        ? `Далее: подход ${player.setIndex} из ${player.totalSets} (${workLabel})`
+        : `Далее: подход ${player.setIndex} из ${player.totalSets} (${lvlCfg.reps})`;
       primaryBtn.textContent = '▶ Начать подход сейчас';
+    } else if (curEx.isTimed) {
+      coachBox.classList.add('hidden');
+      stateLabel.textContent = `РАБОТА ПО ТАЙМЕРУ · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
+      if (ringWrap) ringWrap.classList.remove('hidden');
+      timerDisplay.textContent = formatTime(player.secondsLeft);
+      if (timerSub) timerSub.textContent = 'осталось';
+      updateTimerRing();
+      repsDisplay.classList.remove('hidden');
+      repsDisplay.textContent = `Прыгай в ровном темпе (${workLabel})`;
+      primaryBtn.textContent =
+        player.setIndex < player.totalSets ? '✓ Завершить раньше → Отдых' : '✓ Упражнение закрыто';
     } else {
       coachBox.classList.add('hidden');
       stateLabel.textContent = `РАБОТА · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
@@ -1178,7 +1262,6 @@
     }
   }
 
-  // --- ИТОГОВОЕ ОКНО ПОСЛЕ ТРЕНИРОВКИ ---
   function getPersonalizedFinishPhrase() {
     const isFemale = profile.gender === 'female';
     const customPool = Array.isArray(profile.finishPhrases) && profile.finishPhrases.length > 0
@@ -1285,7 +1368,6 @@
     }
   }
 
-  // --- АНАЛИТИКА И ГРАФИКИ ---
   function renderAnalytics() {
     const totalWorkouts = state.history.length;
     const totalKcal = state.history.reduce((acc, item) => acc + (Number(item.kcal) || 0), 0);
@@ -1761,6 +1843,11 @@
         const curEx = player.exercises[player.exIndex];
         if (curEx) openExerciseModal(curEx);
       });
+    }
+
+    const swapExBtn = byId('btn-swap-exercise');
+    if (swapExBtn) {
+      swapExBtn.addEventListener('click', openSwapExerciseModal);
     }
 
     const completeCloseBtn = byId('btn-complete-close');

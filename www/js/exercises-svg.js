@@ -1820,6 +1820,190 @@
     return 'Нагрузка: рабочий темп без потери техники';
   }
 
+  // Таймер для скакалки: 1 мин (beginner), 2 мин (experienced), 3 мин (expert)
+  if (EXERCISES.jump_rope_intervals) {
+    EXERCISES.jump_rope_intervals.isTimed = true;
+    EXERCISES.jump_rope_intervals.workSecByLevel = {
+      beginner: 60,
+      experienced: 120,
+      expert: 180
+    };
+  }
+
+  // По 2 НОВЫЕ альтернативы к каждому базовому упражнению (строго на ту же группу мышц)
+  const NEW_ALTERNATIVES_META = {
+    goblet_squat: [
+      { id: 'alt_bulgarian_split_squat', name: 'Болгарские сплит-приседания (нога на опоре)', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Квадрицепсы', 'Ягодичные', 'Баланс'], tips: 'Задняя стопа на диване/стуле, опускайся плавно вниз, колено передней ноги над стопой.' },
+      { id: 'alt_wall_sit_hold', name: 'Стульчик у стены (изометрия на квадрицепс)', gear: ['bodyweight'], muscles: ['Квадрицепсы', 'Ягодичные', 'Кор'], tips: 'Спина плотно прижата к стене, угол в коленях 90°, держи напряжение без рывков.' }
+    ],
+    sumo_squat_glutes: [
+      { id: 'alt_curtsy_lunge', name: 'Реверанс-выпады на ягодицы', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Ягодичные', 'Внутренняя поверхность бедра'], tips: 'Уводи заднюю ногу по диагонали назад, корпус держи ровно.' },
+      { id: 'alt_frog_pump', name: 'Ягодичные подъёмы «Лягушка»', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Ягодичные', 'Приводящие мышцы бедра'], tips: 'Стопы сведены вместе, колени разведены в стороны, поднимай таз до пикового сжатия.' }
+    ],
+    bodyweight_squat: [
+      { id: 'alt_step_up_chair', name: 'Зашагивания на устойчивую опору (стул/тумба)', gear: ['bodyweight'], muscles: ['Квадрицепсы', 'Ягодичные'], tips: 'Толкайся опорной пяткой, не отпрыгивай задней ногой.' },
+      { id: 'alt_pulse_squat', name: 'Пульсирующие полуприседания', gear: ['bodyweight'], muscles: ['Квадрицепсы', 'Ягодичные'], tips: 'Держи таз в нижней трети амплитуды и делай короткие плавные пружинки.' }
+    ],
+    romanian_deadlift: [
+      { id: 'alt_single_leg_rdl', name: 'Тяга на одной ноге («Ласточка»)', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Задняя поверхность бедра', 'Ягодичные', 'Кор'], tips: 'Таз закрыт, спина прямая, задняя нога уходит назад в линию с корпусом.' },
+      { id: 'alt_good_morning', name: 'Наклоны «Доброе утро» со штангой/резинкой', gear: ['barbell', 'band', 'bodyweight'], muscles: ['Бицепс бедра', 'Ягодичные', 'Разгибатели спины'], tips: 'Отводи таз назад при чуть согнутых коленях, спину держи абсолютно ровной.' }
+    ],
+    glute_bridge: [
+      { id: 'alt_single_leg_glute_bridge', name: 'Ягодичный мостик на одной ноге', gear: ['bodyweight'], muscles: ['Ягодичные', 'Задняя поверхность бедра'], tips: 'Вторая нога выпрямлена вверх, не допускай перекоса таза.' },
+      { id: 'alt_march_glute_bridge', name: 'Шагающий ягодичный мостик', gear: ['bodyweight'], muscles: ['Ягодичные', 'Кор', 'Бицепс бедра'], tips: 'Удерживай таз на весу и поочерёдно отрывай стопы от пола на пару сантиметров.' }
+    ],
+    weighted_glute_bridge: [
+      { id: 'alt_hip_thrust_sofa', name: 'Ягодичный мост лопатками на опоре (хип-траст)', gear: ['dumbbells_3_10', 'barbell'], muscles: ['Большая ягодичная', 'Задняя поверхность бедра'], tips: 'Упри лопатки в диван, выжимай таз до прямой линии корпуса.' },
+      { id: 'alt_banded_bridge_abduction', name: 'Мостик с разведением коленей с резинкой', gear: ['band'], muscles: ['Большая и средняя ягодичные'], tips: 'В верхней точке плавно разведи колени в стороны, преодолевая резинку.' }
+    ],
+    lunges_dumbbells: [
+      { id: 'alt_walking_lunges', name: 'Шагающие выпады по комнате', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Квадрицепсы', 'Ягодичные'], tips: 'Плавный перекат через пятку, колено задней ноги почти касается пола.' },
+      { id: 'alt_side_lunges', name: 'Боковые выпады', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Ягодичные', 'Внутренняя и внешняя части бедра'], tips: 'Отводи таз назад над опорной ногой, вторую ногу держи прямой.' }
+    ],
+    reverse_lunges_bw: [
+      { id: 'alt_split_squat_iso', name: 'Статический выпад с паузой внизу', gear: ['bodyweight'], muscles: ['Квадрицепсы', 'Ягодичные'], tips: 'Зафиксируйся в нижней точке на 2 секунды, затем плавно поднимись.' },
+      { id: 'alt_cossack_squat', name: 'Приседания «Казак» (перекаты в стороны)', gear: ['bodyweight'], muscles: ['Бедро', 'Ягодичные', 'Мобильность'], tips: 'Пятки на полу, корпус держи максимально вертикально.' }
+    ],
+    donkey_kicks_ankle: [
+      { id: 'alt_fire_hydrant', name: 'Пожарный гидрант (отведение согнутой ноги в сторону)', gear: ['band', 'ankle_weights_1', 'bodyweight'], muscles: ['Средняя ягодичная', 'Внешнее бедро'], tips: 'Не заваливай таз, поднимай колено до параллели с полом.' },
+      { id: 'alt_straight_leg_kickback', name: 'Махи прямой ногой назад стоя в наклоне', gear: ['ankle_weights_1', 'band', 'bodyweight'], muscles: ['Большая ягодичная', 'Задняя поверхность бедра'], tips: 'Упри руки в опору, делай плавный мах без прогиба в пояснице.' }
+    ],
+    side_leg_raises_band: [
+      { id: 'alt_clamshell', name: 'Упражнение «Ракушка» лёжа на боку', gear: ['band', 'bodyweight'], muscles: ['Средняя и малая ягодичные'], tips: 'Стопы прижаты друг к другу, плавно раскрывай верхнее колено.' },
+      { id: 'alt_monster_walk', name: 'Приставные шаги в полуприседе с резинкой', gear: ['band'], muscles: ['Средняя ягодичная', 'Бёдра'], tips: 'Держи резинку в постоянном натяжении, колени не своди внутрь.' }
+    ],
+    floor_press: [
+      { id: 'alt_close_grip_floor_press', name: 'Жим узким хватом лёжа на полу', gear: ['dumbbells_3_10', 'barbell'], muscles: ['Грудные', 'Трицепсы'], tips: 'Держи локти ближе к корпусу, вверху прожимай грудь и трицепс.' },
+      { id: 'alt_decline_pushups', name: 'Отжимания с ногами на опоре (на верх груди)', gear: ['bodyweight'], muscles: ['Грудные', 'Передние дельты', 'Трицепсы'], tips: 'Поясница не провисает, опускайся подконтрольно к полу.' }
+    ],
+    dumbbell_flyes_floor: [
+      { id: 'alt_svend_press', name: 'Сведение и жим диска/гантели перед грудью (Свенд-пресс)', gear: ['dumbbells_3_10'], muscles: ['Внутренняя часть грудных', 'Передние дельты'], tips: 'Сильно сдавливай снаряд ладонями и выпрямляй руки вперёд.' },
+      { id: 'alt_band_chest_fly', name: 'Сведение рук перед собой с резинкой', gear: ['band'], muscles: ['Грудные мышцы', 'Передние дельты'], tips: 'Натяни резинку за спиной и своди кисти по дуге перед грудью.' }
+    ],
+    pushups: [
+      { id: 'alt_incline_pushups', name: 'Отжимания с руками на опоре (облегчённый угол)', gear: ['bodyweight'], muscles: ['Грудные', 'Трицепсы', 'Кор'], tips: 'Ладони на краю дивана/стола, тело в одну прямую линию.' },
+      { id: 'alt_tempo_knee_pushups', name: 'Медленные отжимания с колен (3 сек вниз)', gear: ['bodyweight'], muscles: ['Грудные', 'Трицепсы'], tips: 'Держи таз подкрученным, не прогибай поясницу.' }
+    ],
+    diamond_pushups: [
+      { id: 'alt_sphinx_pushups', name: 'Отжимания «Сфинкс» (разгибание на трицепс с пола)', gear: ['bodyweight'], muscles: ['Трицепсы', 'Плечи'], tips: 'Опускайся на предплечья и мощно выталкивай себя на прямые руки.' },
+      { id: 'alt_tricep_kickback', name: 'Разгибание рук назад с гантелями в наклоне', gear: ['dumbbells_3_10'], muscles: ['Трицепсы'], tips: 'Локти зафиксированы прижатыми к корпусу, разгибай только предплечье.' }
+    ],
+    bent_over_row: [
+      { id: 'alt_single_arm_row', name: 'Тяга одной гантели в наклоне с опорой', gear: ['dumbbells_3_10'], muscles: ['Широчайшие', 'Середина спины', 'Бицепс'], tips: 'Упрись свободной рукой в стул/диван, тяни локоть к тазу.' },
+      { id: 'alt_renegade_row', name: 'Тяга гантелей в планке (ренегат-роу)', gear: ['dumbbells_3_10'], muscles: ['Спина', 'Кор', 'Плечи'], tips: 'Стопы шире плеч, при тяге не разворачивай таз.' }
+    ],
+    band_row: [
+      { id: 'alt_band_pull_apart', name: 'Разведение фитнес-резинки перед грудью', gear: ['band'], muscles: ['Задние дельты', 'Ромбовидные', 'Спина'], tips: 'Руки прямые, растягивай резинку до касания груди.' },
+      { id: 'alt_reverse_snow_angel', name: '«Обратный ангел» лёжа на животе', gear: ['bodyweight'], muscles: ['Спина', 'Задние дельты', 'Осанка'], tips: 'Плавно веди прямые руки от бёдер над головой, сводя лопатки.' }
+    ],
+    band_face_pull: [
+      { id: 'alt_ytw_raises', name: 'Подъёмы рук Y-T-W лёжа на животе', gear: ['bodyweight'], muscles: ['Задние дельты', 'Ромбовидные', 'Трапеции'], tips: 'Выполняй без рывков, задерживайся на 1 секунду в каждой букве.' },
+      { id: 'alt_bent_over_rear_delt', name: 'Разведение гантелей в наклоне на заднюю дельту', gear: ['dumbbells_3_10'], muscles: ['Задние дельты', 'Верх спины'], tips: 'Наклони корпус почти параллельно полу, поднимай локти в стороны.' }
+    ],
+    superman_back: [
+      { id: 'alt_bird_dog', name: '«Птица-собака» (разноимённые подъёмы на четвереньках)', gear: ['bodyweight'], muscles: ['Разгибатели спины', 'Кор', 'Ягодичные'], tips: 'Вытягивай руку и противоположную ногу в одну линию без прогиба.' },
+      { id: 'alt_swimmers', name: '«Пловец» лёжа на животе', gear: ['bodyweight'], muscles: ['Поясница', 'Спина', 'Ягодичные'], tips: 'Поочерёдно плавно поднимай правую руку и левую ногу.' }
+    ],
+    overhead_press: [
+      { id: 'alt_arnold_press', name: 'Жим Арнольда с разворотом кистей', gear: ['dumbbells_3_10'], muscles: ['Передние и средние дельты', 'Трицепс'], tips: 'Начинай ладонями к лицу, в процессе жима разворачивай их вперёд.' },
+      { id: 'alt_band_shoulder_press', name: 'Жим резинки стоя вверх', gear: ['band'], muscles: ['Дельты', 'Трицепсы'], tips: 'Наступи на резинку, напряги пресс и выжми руки вверх.' }
+    ],
+    lateral_raises: [
+      { id: 'alt_front_raises', name: 'Подъёмы гантелей/резинки перед собой', gear: ['dumbbells_3_10', 'band'], muscles: ['Передние дельты'], tips: 'Поднимай руки до уровня глаз без раскачки спиной.' },
+      { id: 'alt_scaption_raises', name: 'Подъёмы рук по диагонали (скапция)', gear: ['dumbbells_3_10', 'band'], muscles: ['Средние и передние дельты'], tips: 'Веди руки под углом ~30° вперёд от плоскости тела.' }
+    ],
+    pike_pushups: [
+      { id: 'alt_handstand_wall_hold', name: 'Упор на руках у стены (изометрия плеч)', gear: ['bodyweight'], muscles: ['Дельты', 'Трицепсы', 'Кор'], tips: 'Держи корпус напряжённым, дыши ровно.' },
+      { id: 'alt_shoulder_taps_plank', name: 'Касание плеч в высокой планке', gear: ['bodyweight'], muscles: ['Плечи', 'Кор'], tips: 'Не раскачивай таз, мягко касайся противоположного плеча.' }
+    ],
+    bicep_curls: [
+      { id: 'alt_concentration_curl', name: 'Концентрированный подъём на бицепс сидя', gear: ['dumbbells_3_10'], muscles: ['Бицепс'], tips: 'Упри локоть во внутреннюю часть бедра, поднимай гантель без читинга.' },
+      { id: 'alt_zottman_curl', name: 'Сгибания Зоттмана (разворот кистей вниз)', gear: ['dumbbells_3_10'], muscles: ['Бицепсы', 'Предплечья'], tips: 'Поднимай ладонями вверх, наверху поверни вниз и медленно опусти.' }
+    ],
+    hammer_curls: [
+      { id: 'alt_cross_body_hammer', name: 'Перекрёстные «молотки» к противоположному плечу', gear: ['dumbbells_3_10'], muscles: ['Брахиалис', 'Бицепс', 'Предплечья'], tips: 'Веди гантель по диагонали к груди, удерживая локоть неподвижно.' },
+      { id: 'alt_reverse_curl', name: 'Сгибания рук обратным хватом (на предплечья)', gear: ['dumbbells_3_10', 'barbell', 'band'], muscles: ['Предплечья', 'Брахиалис'], tips: 'Держи ладони направленными вниз на протяжении всего движения.' }
+    ],
+    towel_isometric_curl: [
+      { id: 'alt_doorframe_bicep_pull', name: 'Подтягивания на бицепс у дверного косяка', gear: ['bodyweight'], muscles: ['Бицепсы', 'Предплечья'], tips: 'Возьмись за край косяка и плавно притягивай корпус силой рук.' },
+      { id: 'alt_backpack_curl', name: 'Сгибания на бицепс с рюкзаком', gear: ['bodyweight'], muscles: ['Бицепсы'], tips: 'Нагрузи рюкзак книгами/бутылками и выполняй чистые сгибания.' }
+    ],
+    overhead_tricep_ext: [
+      { id: 'alt_skull_crusher_floor', name: 'Французский жим лёжа на полу к затылку', gear: ['dumbbells_3_10', 'barbell'], muscles: ['Трицепсы'], tips: 'Держи плечи вертикально, сгибай только локти.' },
+      { id: 'alt_band_tricep_pushdown', name: 'Разгибания рук на трицепс с резинкой', gear: ['band'], muscles: ['Трицепсы'], tips: 'Прижми локти к бокам и полностью выпрями руки вниз.' }
+    ],
+    chair_tricep_dips: [
+      { id: 'alt_floor_tricep_dips', name: 'Обратные отжимания с пола (краб)', gear: ['bodyweight'], muscles: ['Трицепсы', 'Передние дельты'], tips: 'Пальцы смотрят вперёд, сгибай локти строго назад.' },
+      { id: 'alt_close_pushup_knees', name: 'Узкие отжимания с колен (акцент на трицепс)', gear: ['bodyweight'], muscles: ['Трицепсы', 'Грудные'], tips: 'Локти скользят вдоль рёбер при опускании.' }
+    ],
+    trapezoid_shrugs: [
+      { id: 'alt_band_shrugs', name: 'Шраги с фитнес-резинкой (пиковая пауза)', gear: ['band'], muscles: ['Верхние трапеции', 'Шея'], tips: 'Подними плечи к ушам и задержи на 2 секунды.' },
+      { id: 'alt_farmers_walk', name: '«Походка фермера» с тяжёлым хватом', gear: ['dumbbells_3_10'], muscles: ['Трапеции', 'Предплечья', 'Кор'], tips: 'Держи спину идеально ровно, плечи чуть отведены назад.' }
+    ],
+    neck_isometric_holds: [
+      { id: 'alt_neck_towel_resistance', name: 'Сопротивление шеи с полотенцем (затылок)', gear: ['bodyweight'], muscles: ['Задняя группа мышц шеи', 'Трапеции'], tips: 'Придерживай полотенце руками и мягко дави затылком назад.' },
+      { id: 'alt_chin_tucks', name: 'Ретракция подбородка (втягивание шеи)', gear: ['bodyweight'], muscles: ['Глубокие сгибатели шеи', 'Осанка'], tips: 'Плавно задвигай подбородок назад, вытягивая макушку вверх.' }
+    ],
+    neck_flexion_extension_lying: [
+      { id: 'alt_neck_side_raises_lying', name: 'Боковые подъёмы головы лёжа на боку', gear: ['bodyweight'], muscles: ['Боковые мышцы шеи'], tips: 'Медленно тяни ухо к плечу по 8–10 повторений на каждую сторону.' },
+      { id: 'alt_neck_rotation_lying', name: 'Плавные повороты головы на весу лёжа на спине', gear: ['bodyweight'], muscles: ['Грудино-ключично-сосцевидные'], tips: 'Затылок слегка приподнят, повороты в спокойном темпе без боли.' }
+    ],
+    plank_ankle_taps: [
+      { id: 'alt_dead_bug', name: '«Мёртвый жук» (стабилизация поясницы)', gear: ['bodyweight'], muscles: ['Прямая и поперечная мышцы живота'], tips: 'Поясница намертво прижата к полу, вытягивай противоположные руку и ногу.' },
+      { id: 'alt_side_plank', name: 'Боковая планка (поочерёдно на стороны)', gear: ['bodyweight'], muscles: ['Косые мышцы живота', 'Стабилизаторы'], tips: 'Тело вытянуто в струну, таз не провисает к полу.' }
+    ],
+    bicycle_crunches: [
+      { id: 'alt_russian_twist', name: 'Русские скручивания сидя (повороты корпуса)', gear: ['dumbbells_3_10', 'bodyweight'], muscles: ['Косые мышцы живота', 'Пресс'], tips: 'Держи спину прямой, поворачивай грудную клетку в стороны.' },
+      { id: 'alt_heel_touches', name: 'Касания пяток лёжа на спине («Пингвин»)', gear: ['bodyweight'], muscles: ['Косые мышцы пресса'], tips: 'Лопатки приподняты, поочерёдно тянись ладонями к пяткам.' }
+    ],
+    jump_rope_intervals: [
+      { id: 'alt_high_knees', name: 'Бег на месте с высоким подниманием колен', gear: ['bodyweight'], muscles: ['Кардио', 'Ноги', 'Кор'], tips: 'Мягкое приземление на носки, активная работа руками.' },
+      { id: 'alt_mountain_climbers', name: '«Скалолаз» в высокой планке', gear: ['bodyweight'], muscles: ['Кардио', 'Пресс', 'Плечи'], tips: 'Поочерёдно подтягивай колени к груди в ровном темпе.' }
+    ],
+    jumping_jacks: [
+      { id: 'alt_skater_jumps', name: 'Прыжки «Конькобежец» из стороны в сторону', gear: ['bodyweight'], muscles: ['Кардио', 'Ягодичные', 'Ноги'], tips: 'Мягкий перепрыг с ноги на ногу с балансом.' },
+      { id: 'alt_fast_feet', name: 'Быстрый семенящий бег на месте (футворк)', gear: ['bodyweight'], muscles: ['Кардио', 'Икроножные'], tips: 'Колени чуть согнуты, максимально лёгкие частые касания носками.' }
+    ]
+  };
+
+  Object.keys(NEW_ALTERNATIVES_META).forEach((baseId) => {
+    if (!EXERCISES[baseId]) return;
+    const alts = NEW_ALTERNATIVES_META[baseId];
+    const basePhases = EXERCISES[baseId].phases;
+    EXERCISES[baseId].alternatives = alts.map((a) => a.id);
+
+    alts.forEach((a) => {
+      if (!EXERCISES[a.id]) {
+        EXERCISES[a.id] = {
+          id: a.id,
+          name: a.name,
+          gear: a.gear,
+          fallback: baseId,
+          genderFocus: EXERCISES[baseId].genderFocus || 'all',
+          muscles: a.muscles,
+          youtubeUrl: youtubeSearchUrl(a.name + ' техника выполнения'),
+          tips: a.tips,
+          phases: basePhases,
+          alternatives: [baseId, ...alts.filter((x) => x.id !== a.id).map((x) => x.id)]
+        };
+      }
+    });
+  });
+
+  function getAlternativesForExercise(exId, inventory = []) {
+    const base = EXERCISES[exId];
+    if (!base || !Array.isArray(base.alternatives)) return [];
+    const invSet = new Set(Array.isArray(inventory) ? inventory : []);
+    return base.alternatives
+      .map((id) => EXERCISES[id])
+      .filter(Boolean)
+      .filter((ex) => {
+        const gear = ex.gear || ['bodyweight'];
+        return gear.includes('bodyweight') || gear.some((g) => invSet.has(g));
+      })
+      .slice(0, 2);
+  }
+
   window.RitmCatalog = {
     GEAR_LABELS,
     LEVEL_CONFIGS,
@@ -1828,6 +2012,7 @@
     WARMUP_STEPS,
     buildWorkoutForGoal,
     getExerciseGearText,
-    getRecommendedWeightHint
+    getRecommendedWeightHint,
+    getAlternativesForExercise
   };
 })();
