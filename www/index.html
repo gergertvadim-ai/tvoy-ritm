@@ -608,7 +608,15 @@
 
   </div>
 
-  <script src="js/active-profile.js"></script>
+  <script>
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get('p');
+    const safeName = p && /^[a-z0-9_-]+$/i.test(p) ? p.toLowerCase() : null;
+    const src = safeName ? `profiles/${safeName}.js` : 'js/active-profile.js';
+    document.write(`<script src="${src}"><\/script>`);
+  })();
+</script>
   <script src="js/cloud.js"></script>
   <script src="js/exercises-svg.js"></script>
   <script src="js/app.js"></script>
