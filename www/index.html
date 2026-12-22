@@ -8,6 +8,10 @@
   <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg" />
   <link rel="apple-touch-icon" href="icons/app-icon.svg" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ТВОЙ РИТМ" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -608,5 +612,12 @@
   <script src="js/cloud.js"></script>
   <script src="js/exercises-svg.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
