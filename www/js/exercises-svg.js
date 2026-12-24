@@ -103,7 +103,6 @@
   }
 
   const EXERCISES = {
-    // --- НОГИ И ЯГОДИЦЫ ---
     goblet_squat: {
       id: 'goblet_squat',
       name: 'Гоблет-приседания с гантелью',
@@ -514,7 +513,6 @@
       ]
     },
 
-    // --- ГРУДЬ И ЖИМОВЫЕ ---
     floor_press: {
       id: 'floor_press',
       name: 'Жим гантелей или штанги лёжа на полу',
@@ -672,7 +670,6 @@
       ]
     },
 
-    // --- СПИНА И ОСАНКА ---
     bent_over_row: {
       id: 'bent_over_row',
       name: 'Тяга гантелей или штанги в наклоне',
@@ -837,7 +834,6 @@
       ]
     },
 
-    // --- ПЛЕЧИ (ДЕЛЬТЫ) ---
     overhead_press: {
       id: 'overhead_press',
       name: 'Жим гантелей или штанги стоя над головой',
@@ -965,7 +961,6 @@
       ]
     },
 
-    // --- РУКИ: БИЦЕПС И ТРИЦЕПС ---
     bicep_curls: {
       id: 'bicep_curls',
       name: 'Подъём гантелей, штанги или резинки на бицепс стоя',
@@ -1187,7 +1182,6 @@
       ]
     },
 
-    // --- ШЕЯ И ТРАПЕЦИИ (ДЛЯ МУЖСКОЙ ПРОГРАММЫ) ---
     trapezoid_shrugs: {
       id: 'trapezoid_shrugs',
       name: 'Шраги с гантелями или штангой (верх трапеций и шея)',
@@ -1319,7 +1313,6 @@
       ]
     },
 
-    // --- КОР И КАРДИО ---
     plank_ankle_taps: {
       id: 'plank_ankle_taps',
       name: 'Планка с касанием стоп / корпуса',
@@ -1477,9 +1470,6 @@
     }
   };
 
-  // МАТРИЦЫ 3-ДНЕВНЫХ ПРОГРАММ: ПОЛ × ЦЕЛЬ × ЭТАП (1, 2, 3) × ДЕНЬ (1, 2, 3)
-  // MALE: упор на руки (бицепс/трицепс/предплечья), плечи (дельты), трапеции/шею, грудь и спину
-  // FEMALE: упор на ягодицы, бёдра, спину/осанку, талию и лёгкий тонус рук без изоляции шеи/бицепса
   const PROGRAM_SPLITS = {
     male: {
       comeback: {
@@ -1820,16 +1810,6 @@
     return 'Нагрузка: рабочий темп без потери техники';
   }
 
-  // Таймер для скакалки: 1 мин (beginner), 2 мин (experienced), 3 мин (expert)
-  if (EXERCISES.jump_rope_intervals) {
-    EXERCISES.jump_rope_intervals.isTimed = true;
-    EXERCISES.jump_rope_intervals.workSecByLevel = {
-      beginner: 60,
-      experienced: 120,
-      expert: 180
-    };
-  }
-
   // По 2 НОВЫЕ альтернативы к каждому базовому упражнению (строго на ту же группу мышц)
   const NEW_ALTERNATIVES_META = {
     goblet_squat: [
@@ -1988,6 +1968,29 @@
         };
       }
     });
+  });
+
+  // Таймеры для кардио и статических упражнений
+  const TIMED_EXERCISES = {
+    jump_rope_intervals: { beginner: 60, experienced: 120, expert: 180 },
+    jumping_jacks: { beginner: 40, experienced: 50, expert: 60 },
+    plank_ankle_taps: { beginner: 30, experienced: 45, expert: 60 },
+    superman_back: { beginner: 30, experienced: 45, expert: 60 },
+    neck_isometric_holds: { beginner: 30, experienced: 45, expert: 60 },
+    alt_wall_sit_hold: { beginner: 30, experienced: 45, expert: 60 },
+    alt_handstand_wall_hold: { beginner: 25, experienced: 40, expert: 60 },
+    alt_side_plank: { beginner: 30, experienced: 45, expert: 60 },
+    alt_high_knees: { beginner: 30, experienced: 45, expert: 60 },
+    alt_mountain_climbers: { beginner: 30, experienced: 45, expert: 60 },
+    alt_skater_jumps: { beginner: 30, experienced: 45, expert: 60 },
+    alt_fast_feet: { beginner: 30, experienced: 45, expert: 60 }
+  };
+
+  Object.keys(TIMED_EXERCISES).forEach((id) => {
+    if (EXERCISES[id]) {
+      EXERCISES[id].isTimed = true;
+      EXERCISES[id].workSecByLevel = TIMED_EXERCISES[id];
+    }
   });
 
   function getAlternativesForExercise(exId, inventory = []) {

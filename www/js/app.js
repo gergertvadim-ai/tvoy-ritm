@@ -173,11 +173,130 @@
   const RING_RADIUS = 80;
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+  function getAchievementIconPath(iconFile) {
+    const themeDir = (profile.theme === 'female' || profile.gender === 'female') ? 'female' : 'male';
+    return `icons/achievements/${themeDir}/${iconFile}.png`;
+  }
+
+  function calcCumulativeProgress(value, tiers, unitLabel) {
+    let next = tiers[tiers.length - 1];
+    let prev = 0;
+    for (let i = 0; i < tiers.length; i++) {
+      if (value < tiers[i]) {
+        next = tiers[i];
+        prev = i > 0 ? tiers[i - 1] : 0;
+        break;
+      }
+      prev = tiers[i];
+    }
+    const pct = value >= tiers[tiers.length - 1]
+      ? 100
+      : Math.max(4, Math.min(100, Math.round(((value - prev) / Math.max(1, next - prev)) * 100)));
+    return {
+      pct,
+      label: `${Math.round(value)} / ${next} ${unitLabel}`
+    };
+  }
+
   const ACHIEVEMENT_DEFS = [
+    // --- НАКОПИТЕЛЬНЫЕ (открываются после 1-й тренировки) ---
+    {
+      id: 'fuel',
+      title: 'Топливо',
+      icon: 'fuel',
+      isCumulative: true,
+      shareHeadline: 'Сжигаю калории и держу темп в приложении ТВОЙ РИТМ!',
+      check(history) {
+        const totalKcal = history.reduce((sum, h) => sum + (Number(h.kcal) || 0), 0);
+        const p = calcCumulativeProgress(totalKcal, [500, 2000, 5000, 10000, 25000], 'ккал');
+        return {
+          unlocked: history.length >= 1,
+          pct: p.pct,
+          metaLabel: p.label,
+          progressLabel: `Сожжено всего: ${p.label}`
+        };
+      }
+    },
+    {
+      id: 'time',
+      title: 'Время в ритме',
+      icon: 'time',
+      isCumulative: true,
+      shareHeadline: 'Накапливаю часы работы над собой в приложении ТВОЙ РИТМ!',
+      check(history) {
+        const totalMin = history.reduce((sum, h) => sum + (Number(h.durationMin) || 0), 0);
+        const totalHours = Number((totalMin / 60).toFixed(1));
+        const p = calcCumulativeProgress(totalHours, [1, 5, 10, 25, 50], 'ч');
+        return {
+          unlocked: history.length >= 1,
+          pct: p.pct,
+          metaLabel: `${totalHours} ч`,
+          progressLabel: `Время тренировок: ${totalHours} ч (цель: ${p.label})`
+        };
+      }
+    },
+    {
+      id: 'volume',
+      title: 'Железный объём',
+      icon: 'volume',
+      isCumulative: true,
+      shareHeadline: 'Каждый подход приближает к цели вместе с ТВОЙ РИТМ!',
+      check(history) {
+        const totalEx = history.length * 5;
+        const p = calcCumulativeProgress(totalEx, [10, 50, 150, 300, 500], 'упр.');
+        return {
+          unlocked: history.length >= 1,
+          pct: p.pct,
+          metaLabel: p.label,
+          progressLabel: `Выполнено упражнений: ~${p.label}`
+        };
+      }
+    },
+    // --- НОВЫЕ КЛАССИЧЕСКИЕ ---
+    {
+      id: 'streak',
+      title: 'Неделя без пауз',
+      icon: 'streak',
+      shareHeadline: 'Закрываю полную неделю тренировок без пропусков в ТВОЙ РИТМ!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 3,
+          progressLabel: `Выполнено: ${Math.min(count, 3)} из 3 тренировок`
+        };
+      }
+    },
+    {
+      id: 'early',
+      title: 'Ранняя пташка',
+      icon: 'early',
+      shareHeadline: 'Начинаю день с тренировки в приложении ТВОЙ РИТМ!',
+      check(history) {
+        const earlyCount = history.filter((h) => h.hour !== undefined && Number(h.hour) < 9).length;
+        return {
+          unlocked: earlyCount >= 1,
+          progressLabel: earlyCount >= 1 ? `Утренних тренировок: ${earlyCount}` : 'Заверши тренировку до 9:00 утра'
+        };
+      }
+    },
+    {
+      id: 'cycle',
+      title: 'Полный цикл',
+      icon: 'cycle',
+      shareHeadline: 'Прошёл полный цикл программы в приложении ТВОЙ РИТМ!',
+      check(history) {
+        const count = history.length;
+        return {
+          unlocked: count >= 12,
+          progressLabel: `Выполнено: ${Math.min(count, 12)} из 12 тренировок`
+        };
+      }
+    },
+    // --- СТАРЫЕ 6 В НОВОМ 3D-СТИЛЕ ---
     {
       id: 'week_handsome',
       title: 'Красавчик недели',
-      icon: 'flame',
+      icon: 'week_handsome',
       shareHeadline: 'Я закрыл 3 тренировки за неделю в приложении ТВОЙ РИТМ!',
       check(history) {
         const countsByWeek = {};
@@ -201,7 +320,7 @@
     {
       id: 'double_rhythm',
       title: 'Двойной ритм',
-      icon: 'bolt',
+      icon: 'double_rhythm',
       shareHeadline: 'Держу темп и закрываю серии тренировок в ТВОЙ РИТМ!',
       check(history) {
         const count = history.length;
@@ -214,7 +333,7 @@
     {
       id: 'month_rhythm',
       title: 'Месяц в ритме',
-      icon: 'medal',
+      icon: 'month_rhythm',
       shareHeadline: 'Целый месяц системной работы над собой в ТВОЙ РИТМ!',
       check(history) {
         const count = history.length;
@@ -227,7 +346,7 @@
     {
       id: 'iron_habit',
       title: 'Железная привычка',
-      icon: 'trophy',
+      icon: 'iron_habit',
       shareHeadline: 'Тренировки стали железной привычкой вместе с ТВОЙ РИТМ!',
       check(history) {
         const count = history.length;
@@ -240,7 +359,7 @@
     {
       id: 'half_year_power',
       title: 'Полгода силы',
-      icon: 'diamond',
+      icon: 'half_year_power',
       shareHeadline: '50 тренировок силы и характера в приложении ТВОЙ РИТМ!',
       check(history) {
         const count = history.length;
@@ -253,7 +372,7 @@
     {
       id: 'year_in_rhythm',
       title: 'Год в своём ритме',
-      icon: 'crown',
+      icon: 'year_in_rhythm',
       shareHeadline: '100 тренировок в своём ритме — дисциплина и результат!',
       check(history) {
         const count = history.length;
@@ -674,18 +793,6 @@
     });
   }
 
-  function getAchievementIconSvg(iconName) {
-    const icons = {
-      flame: '<path d="M12 3c1.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.3 2.5-5.7.2 1.8 1.2 2.7 2.5 2.7 0-2.5-.5-5 0-7Z" fill="currentColor"/>',
-      bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" fill="currentColor"/>',
-      medal: '<circle cx="12" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 3h6l-1.5 5h-3L9 3Z" fill="currentColor"/>',
-      trophy: '<path d="M6 4h12v4a6 6 0 0 1-12 0V4Zm-2 2h2m12 0h2M12 14v5m-4 2h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
-      diamond: '<path d="M6 4h12l4 5-10 11L2 9l4-5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
-      crown: '<path d="m3 18 2-11 5 5 2-7 2 7 5-5 2 11H3Z" fill="currentColor"/>'
-    };
-    return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[iconName] || icons.flame}</svg>`;
-  }
-
   function drawAchievementCardCanvas(ach) {
     const canvas = byId('ach-share-canvas');
     if (!canvas) return;
@@ -697,100 +804,94 @@
     const accentPrimary = (styles.getPropertyValue('--accent-lime') || '#C8FF00').trim();
     const accentSecondary = (styles.getPropertyValue('--accent-coral') || '#FF5A36').trim();
 
-    ctx.clearRect(0, 0, w, h);
+    const paint = (badgeImg) => {
+      ctx.clearRect(0, 0, w, h);
 
-    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-    bgGrad.addColorStop(0, '#10141C');
-    bgGrad.addColorStop(0.55, '#0B0D10');
-    bgGrad.addColorStop(1, '#14111A');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, '#10141C');
+      bgGrad.addColorStop(0.55, '#0B0D10');
+      bgGrad.addColorStop(1, '#14111A');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
 
-    const glow1 = ctx.createRadialGradient(w * 0.5, h * 0.36, 20, w * 0.5, h * 0.36, 280);
-    glow1.addColorStop(0, `${accentPrimary}33`);
-    glow1.addColorStop(1, 'transparent');
-    ctx.fillStyle = glow1;
-    ctx.fillRect(0, 0, w, h);
+      const glow1 = ctx.createRadialGradient(w * 0.5, h * 0.36, 20, w * 0.5, h * 0.36, 280);
+      glow1.addColorStop(0, `${accentPrimary}33`);
+      glow1.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, w, h);
 
-    const glow2 = ctx.createRadialGradient(w * 0.8, h * 0.15, 10, w * 0.8, h * 0.15, 200);
-    glow2.addColorStop(0, `${accentSecondary}24`);
-    glow2.addColorStop(1, 'transparent');
-    ctx.fillStyle = glow2;
-    ctx.fillRect(0, 0, w, h);
+      const glow2 = ctx.createRadialGradient(w * 0.8, h * 0.15, 10, w * 0.8, h * 0.15, 200);
+      glow2.addColorStop(0, `${accentSecondary}24`);
+      glow2.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = `${accentPrimary}66`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(36, 36, w - 72, h - 72, 36);
-    ctx.stroke();
+      ctx.strokeStyle = `${accentPrimary}66`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(36, 36, w - 72, h - 72, 36);
+      ctx.stroke();
 
-    ctx.textAlign = 'center';
-    ctx.fillStyle = accentPrimary;
-    ctx.font = '800 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText('ТВОЙ РИТМ', w / 2, 128);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accentPrimary;
+      ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText('ТВОЙ РИТМ', w / 2, 118);
 
-    ctx.fillStyle = '#9AA4B2';
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(ach.unlocked ? 'ДОСТИЖЕНИЕ ОТКРЫТО' : 'ЦЕЛЬ В ПРОЦЕССЕ', w / 2, 166);
+      ctx.fillStyle = '#9AA4B2';
+      ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(ach.unlocked ? 'ДОСТИЖЕНИЕ ОТКРЫТО' : 'ЦЕЛЬ В ПРОЦЕССЕ', w / 2, 154);
 
-    const cx = w / 2;
-    const cy = 335;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 110, 0, Math.PI * 2);
-    ctx.fillStyle = '#141922';
-    ctx.fill();
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = ach.unlocked ? accentPrimary : 'rgba(255,255,255,0.22)';
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(cx - 48, cy - 48);
-    ctx.scale(4, 4);
-    ctx.fillStyle = ach.unlocked ? accentPrimary : '#8D96A5';
-    const path2d = new Path2D(
-      ach.icon === 'bolt'
-        ? 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z'
-        : ach.icon === 'crown'
-          ? 'm3 18 2-11 5 5 2-7 2 7 5-5 2 11H3Z'
-          : 'M12 3c1.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-4.3 2.5-5.7.2 1.8 1.2 2.7 2.5 2.7 0-2.5-.5-5 0-7Z'
-    );
-    ctx.fill(path2d);
-    ctx.restore();
-
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = '800 40px system-ui, -apple-system, sans-serif';
-    ctx.fillText(ach.title, w / 2, 520);
-
-    ctx.fillStyle = '#C8D0DC';
-    ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-    const words = ach.shareHeadline.split(' ');
-    let line = '';
-    let y = 575;
-    for (let i = 0; i < words.length; i++) {
-      const testLine = line ? `${line} ${words[i]}` : words[i];
-      if (ctx.measureText(testLine).width > w - 140) {
-        ctx.fillText(line, w / 2, y);
-        line = words[i];
-        y += 34;
-      } else {
-        line = testLine;
+      if (badgeImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(w / 2 - 140, 195, 280, 280, 36);
+        ctx.clip();
+        if (!ach.unlocked) ctx.filter = 'grayscale(1) opacity(0.45)';
+        ctx.drawImage(badgeImg, w / 2 - 140, 195, 280, 280);
+        ctx.restore();
       }
-    }
-    if (line) ctx.fillText(line, w / 2, y);
 
-    const totalKcal = state.history.reduce((sum, item) => sum + (Number(item.kcal) || 0), 0);
-    ctx.fillStyle = '#181E29';
-    ctx.beginPath();
-    ctx.roundRect(110, 710, w - 220, 72, 36);
-    ctx.fill();
+      ctx.fillStyle = '#F5F7FA';
+      ctx.font = '800 40px system-ui, -apple-system, sans-serif';
+      ctx.fillText(ach.title, w / 2, 540);
 
-    ctx.fillStyle = accentPrimary;
-    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(
-      `Всего тренировок: ${state.history.length} · ${totalKcal} ккал`,
-      w / 2,
-      754
-    );
+      ctx.fillStyle = '#C8D0DC';
+      ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+      const words = ach.shareHeadline.split(' ');
+      let line = '';
+      let y = 595;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line ? `${line} ${words[i]}` : words[i];
+        if (ctx.measureText(testLine).width > w - 140) {
+          ctx.fillText(line, w / 2, y);
+          line = words[i];
+          y += 34;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) ctx.fillText(line, w / 2, y);
+
+      const totalKcal = state.history.reduce((sum, item) => sum + (Number(item.kcal) || 0), 0);
+      ctx.fillStyle = '#181E29';
+      ctx.beginPath();
+      ctx.roundRect(100, 725, w - 200, 72, 36);
+      ctx.fill();
+
+      ctx.fillStyle = accentPrimary;
+      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText(
+        `Всего тренировок: ${state.history.length} · ${totalKcal} ккал`,
+        w / 2,
+        769
+      );
+    };
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => paint(img);
+    img.onerror = () => paint(null);
+    img.src = getAchievementIconPath(ach.icon);
   }
 
   function openAchievementModal(ach) {
@@ -859,7 +960,9 @@
       return {
         ...def,
         unlocked: checkRes.unlocked,
-        progressLabel: checkRes.progressLabel
+        progressLabel: checkRes.progressLabel,
+        pct: checkRes.pct || 0,
+        metaLabel: checkRes.metaLabel || ''
       };
     });
 
@@ -868,8 +971,16 @@
 
     grid.innerHTML = items.map((ach, idx) => `
       <button type="button" class="ach-tile ${ach.unlocked ? 'unlocked' : 'locked'}" data-ach-idx="${idx}">
-        <div class="ach-ring">${getAchievementIconSvg(ach.icon)}</div>
+        <div class="ach-img-wrap">
+          <img src="${getAchievementIconPath(ach.icon)}" alt="${ach.title}" />
+        </div>
         <div class="ach-tile-title">${ach.title}</div>
+        ${ach.isCumulative ? `
+          <div class="ach-level-bar">
+            <div class="ach-level-fill" style="width:${ach.pct}%;"></div>
+          </div>
+          <div class="ach-level-meta">${ach.metaLabel}</div>
+        ` : ''}
       </button>
     `).join('');
 
@@ -936,7 +1047,6 @@
     });
   }
 
-  // --- МОДАЛЬНОЕ ОКНО ЗАМЕНЫ УПРАЖНЕНИЯ (2 НОВЫЕ АЛЬТЕРНАТИВЫ) ---
   function openSwapExerciseModal() {
     if (player.mode === 'warmup') return;
     const curEx = player.exercises[player.exIndex];
@@ -1025,9 +1135,9 @@
     if (!ex || !ex.isTimed) return 0;
     const byLvl = ex.workSecByLevel || {};
     if (byLvl[state.level]) return Number(byLvl[state.level]);
-    if (state.level === 'beginner') return 60;
-    if (state.level === 'expert') return 180;
-    return 120;
+    if (state.level === 'beginner') return 30;
+    if (state.level === 'expert') return 60;
+    return 45;
   }
 
   function startSession(mode) {
@@ -1202,7 +1312,9 @@
     const primaryBtn = byId('btn-player-primary');
     const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
     const workSec = curEx.isTimed ? getExerciseWorkSeconds(curEx) : 0;
-    const workLabel = workSec ? `${Math.round(workSec / 60)} мин` : '';
+    const workLabel = workSec
+      ? (workSec >= 60 ? `${Math.round(workSec / 60)} мин` : `${workSec} сек`)
+      : '';
 
     if (player.mode === 'warmup') {
       coachBox.classList.add('hidden');
@@ -1224,7 +1336,7 @@
       if (timerSub) timerSub.textContent = 'старт через';
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = curEx.isTimed ? `Цель: прыгать ${workLabel}` : `Цель: ${lvlCfg.reps}`;
+      repsDisplay.textContent = curEx.isTimed ? `Цель: выполнять ${workLabel}` : `Цель: ${lvlCfg.reps}`;
       primaryBtn.textContent = '▶ Начать 1-й подход';
     } else if (player.phase === 'rest') {
       coachText.textContent = buildCoachPhrase('betweenSets');
@@ -1248,7 +1360,7 @@
       if (timerSub) timerSub.textContent = 'осталось';
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = `Прыгай в ровном темпе (${workLabel})`;
+      repsDisplay.textContent = `Держи ровный темп (${workLabel})`;
       primaryBtn.textContent =
         player.setIndex < player.totalSets ? '✓ Завершить раньше → Отдых' : '✓ Упражнение закрыто';
     } else {
@@ -1311,6 +1423,7 @@
 
     state.history.push(customEntry || {
       date: todayIso(),
+      hour: new Date().getHours(),
       title: data.title,
       stage: completedStage,
       level: data.lvlCfg.label,
@@ -1772,6 +1885,7 @@
         const data = getCurrentWorkoutData();
         await recordCompletedWorkout({
           date: todayIso(),
+          hour: new Date().getHours(),
           title: `${data.title} (тест)`,
           stage: state.stage,
           level: data.lvlCfg.label,
