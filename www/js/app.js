@@ -918,9 +918,42 @@
   async function shareAchievementImage() {
     if (!selectedAchievement) return;
     const filename = `ritm-${selectedAchievement.id}.png`;
-    const file = await canvasToPngFile(filename);
     const statusEl = byId('ach-share-status');
+    const canvas = byId('ach-share-canvas');
 
+    // 1. НАТИВНЫЙ ШЕРИНГ ВНУТРИ ANDROID APK (CAPACITOR)
+    const cap = window.Capacitor;
+    const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    if (isNative && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const base64Data = dataUrl.split(',')[1];
+
+        const saved = await cap.Plugins.Filesystem.writeFile({
+          path: filename,
+          data: base64Data,
+          directory: 'CACHE'
+        });
+
+        await cap.Plugins.Share.share({
+          title: `ТВОЙ РИТМ · ${selectedAchievement.title}`,
+          text: selectedAchievement.shareHeadline,
+          url: saved.uri,
+          dialogTitle: 'Поделиться достижением'
+        });
+
+        statusEl.textContent = 'Картинка передана в системное меню!';
+        return;
+      } catch (e) {
+        if (e && (e.name === 'AbortError' || String(e).includes('canceled') || String(e).includes('cancelled'))) {
+          return;
+        }
+        console.warn('Native share error:', e);
+      }
+    }
+
+    // 2. ВЕБ-ШЕРИНГ (SAFARI IPHONE / CHROME ANDROID)
+    const file = await canvasToPngFile(filename);
     try {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
@@ -935,6 +968,7 @@
       if (e && e.name === 'AbortError') return;
     }
 
+    // 3. ЗАПАСНОЙ ВАРИАНТ (ДЕСКТОП)
     downloadAchievementImage();
     statusEl.textContent = 'Прямой шеринг картинки не поддержан — файл PNG сохранён на устройство.';
   }
