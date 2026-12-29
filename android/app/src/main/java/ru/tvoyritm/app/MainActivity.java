@@ -1,4 +1,4 @@
-package ru.vadim.tvoyritm;
+package ru.tvoyritm.app;
 
 import com.getcapacitor.BridgeActivity;
 
