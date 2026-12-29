@@ -12,7 +12,7 @@
     apiBase: 'https://tvoy-ritm-api-vadim998877.msk1.amvera.tech',
     vkClientIdWeb: '55005299',
     vkClientIdAndroid: '55005298',
-    vkRedirectUri: 'https://tvoy-ritm.netlify.app/auth/vk',
+    vkRedirectUri: 'https://tvoy-ritm-api-vadim998877.msk1.amvera.tech/auth/vk',
     legal: {
       privacyUrl: 'https://tvoyritm.ru/privacy',
       termsUrl: 'https://tvoyritm.ru/terms',
@@ -192,16 +192,15 @@
     const codeChallenge = await sha256Base64Url(codeVerifier);
     const state = randomUrlSafe(24);
     try {
-      sessionStorage.setItem(
-        PKCE_STATE_KEY,
-        JSON.stringify({
-          codeVerifier,
-          state,
-          redirectUri: cfg.vkRedirectUri,
-          consents: consents || null,
-          createdAt: Date.now()
-        })
-      );
+      const serialized = JSON.stringify({
+        codeVerifier,
+        state,
+        redirectUri: cfg.vkRedirectUri,
+        consents: consents || null,
+        createdAt: Date.now()
+      });
+      localStorage.setItem(PKCE_STATE_KEY, serialized);
+      sessionStorage.setItem(PKCE_STATE_KEY, serialized);
     } catch (_) {}
 
     const params = new URLSearchParams({
@@ -225,7 +224,8 @@
 
     let pkce = null;
     try {
-      pkce = JSON.parse(sessionStorage.getItem(PKCE_STATE_KEY) || 'null');
+      pkce = JSON.parse(localStorage.getItem(PKCE_STATE_KEY) || sessionStorage.getItem(PKCE_STATE_KEY) || 'null');
+      localStorage.removeItem(PKCE_STATE_KEY);
       sessionStorage.removeItem(PKCE_STATE_KEY);
     } catch (_) {}
 
