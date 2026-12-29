@@ -8,8 +8,8 @@
   const PKCE_STATE_KEY = 'tvoy_ritm_vk_pkce_v1';
 
   const DEFAULT_CONFIG = {
-    // Заполняется HTTPS-адресом вашего бэкенда на Amvera (Moscow-1) после деплоя
-    apiBase: '',
+    // Боевой HTTPS-адрес бэкенда на Amvera (Moscow-1, 152-ФЗ)
+    apiBase: 'https://tvoy-ritm-api-vadim998877.msk1.amvera.tech',
     vkClientIdWeb: '55005299',
     vkClientIdAndroid: '55005298',
     vkRedirectUri: 'https://tvoy-ritm.netlify.app/auth/vk',
@@ -186,7 +186,7 @@
       .replace(/=+$/, '');
   }
 
-  async function startVkIdLogin() {
+  async function startVkIdLogin(consents) {
     const cfg = { ...DEFAULT_CONFIG, ...(window.RITM_CONFIG || {}) };
     const codeVerifier = randomUrlSafe(48);
     const codeChallenge = await sha256Base64Url(codeVerifier);
@@ -194,7 +194,13 @@
     try {
       sessionStorage.setItem(
         PKCE_STATE_KEY,
-        JSON.stringify({ codeVerifier, state, redirectUri: cfg.vkRedirectUri, createdAt: Date.now() })
+        JSON.stringify({
+          codeVerifier,
+          state,
+          redirectUri: cfg.vkRedirectUri,
+          consents: consents || null,
+          createdAt: Date.now()
+        })
       );
     } catch (_) {}
 
@@ -227,6 +233,7 @@
       return { ok: false, error: 'pkce_state_mismatch', message: 'Не удалось подтвердить сессию VK ID' };
     }
 
+    const effectiveConsents = consents || (pkce && pkce.consents) || undefined;
     const res = await apiFetch(
       '/api/v1/auth/vkid/exchange',
       {
@@ -237,7 +244,7 @@
           codeVerifier: pkce.codeVerifier,
           deviceId,
           redirectUri: pkce.redirectUri || DEFAULT_CONFIG.vkRedirectUri,
-          consents
+          consents: effectiveConsents
         }
       },
       false

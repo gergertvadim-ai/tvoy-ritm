@@ -2781,7 +2781,8 @@
     if (vkidBtn) {
       vkidBtn.addEventListener('click', () => {
         const fb = byId('auth-modal-feedback');
-        if (!getConsents()) {
+        const consents = getConsents();
+        if (!consents) {
           if (fb) fb.textContent = 'Отметьте оба согласия с документами перед входом.';
           return;
         }
@@ -2789,7 +2790,7 @@
           if (fb) fb.textContent = 'Сервер ещё не подключён — приложение продолжает работать офлайн.';
           return;
         }
-        window.RitmApi.startVkIdLogin();
+        window.RitmApi.startVkIdLogin(consents);
       });
     }
 
