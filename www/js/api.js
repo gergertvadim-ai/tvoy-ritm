@@ -215,8 +215,14 @@
     window.location.href = `https://id.vk.ru/authorize?${params.toString()}`;
   }
 
-  async function completeVkIdCallbackIfPresent(consents) {
-    const params = new URLSearchParams(window.location.search);
+  async function completeVkIdCallbackIfPresent(consents, customSearch) {
+    const rawSearch = typeof customSearch === 'string' && customSearch
+      ? customSearch
+      : (window.__VK_PENDING_QUERY__ || window.location.search || '');
+    if (window.__VK_PENDING_QUERY__) {
+      try { delete window.__VK_PENDING_QUERY__; } catch (_) { window.__VK_PENDING_QUERY__ = null; }
+    }
+    const params = new URLSearchParams(rawSearch.startsWith('?') ? rawSearch.slice(1) : rawSearch);
     const code = params.get('code');
     const deviceId = params.get('device_id') || '';
     const state = params.get('state') || '';

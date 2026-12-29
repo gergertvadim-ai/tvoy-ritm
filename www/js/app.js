@@ -824,14 +824,55 @@
     }
   }
 
-  async function initBackendSync() {
-    if (!apiClient || !apiClient.isConfigured()) return;
+  async function handleVkCallback(customSearch) {
+    if (!apiClient || !apiClient.isConfigured()) return false;
     try {
-      const cb = await apiClient.completeVkIdCallbackIfPresent();
+      const cb = await apiClient.completeVkIdCallbackIfPresent(undefined, customSearch);
       if (cb && cb.ok) {
+        await apiClient.flushSyncQueue().catch(() => {});
+        const boot = await apiClient.bootstrap().catch(() => null);
+        if (boot && boot.ok && boot.data && boot.data.profile) {
+          const bp = boot.data.profile;
+          const nextName = bp.display_name && bp.display_name !== 'Атлет' ? bp.display_name : profile.userName;
+          const nextGender = bp.gender === 'female' ? 'female' : (bp.gender === 'male' ? 'male' : profile.gender);
+          if (nextName) profile.userName = nextName;
+          if (nextGender) profile.gender = nextGender;
+          state.userProfile = {
+            ...(state.userProfile || {}),
+            userName: profile.userName || 'Атлет',
+            gender: profile.gender === 'female' ? 'female' : 'male'
+          };
+          if (boot.data.subscription) state.subscription = boot.data.subscription;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+          applyProfileTheme();
+        }
         refreshUserBranding();
+        const authModal = byId('modal-auth');
+        if (authModal) authModal.classList.add('hidden');
+        if (!state.onboardingCompleted) {
+          openOnboarding();
+        } else {
+          byId('welcome-screen').classList.add('hidden');
+          byId('onboarding-screen').classList.add('hidden');
+          byId('main-layout').classList.remove('hidden');
+          renderAll();
+        }
+        return true;
+      }
+      if (cb && !cb.ok) {
+        const fb = byId('auth-modal-feedback');
+        if (fb) fb.textContent = cb.message || 'Не удалось завершить вход через VK ID.';
+        const authModal = byId('modal-auth');
+        if (authModal) authModal.classList.remove('hidden');
       }
     } catch (_) {}
+    return false;
+  }
+
+  async function initBackendSync() {
+    if (!apiClient || !apiClient.isConfigured()) return;
+    const handledVk = await handleVkCallback();
+    if (handledVk) return;
     if (!apiClient.getSession()) return;
     try {
       await apiClient.flushSyncQueue();
@@ -3041,6 +3082,10 @@
         window.location.reload();
       });
     }
+
+    window.addEventListener('vkAuthCallback', (e) => {
+      if (e && e.detail) handleVkCallback(e.detail);
+    });
 
     window.addEventListener('online', () => {
       if (apiClient && apiClient.isConfigured() && apiClient.getSession()) {
