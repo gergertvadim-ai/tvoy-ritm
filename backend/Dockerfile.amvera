@@ -1,0 +1,18 @@
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY backend/package*.json ./
+RUN npm ci
+COPY backend/tsconfig.json ./
+COPY backend/src ./src
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY backend/package*.json ./
+RUN npm ci --omit=dev && chown -R node:node /app
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/src/db/migrations ./dist/db/migrations
+USER node
+EXPOSE 3000
+CMD ["sh", "-c", "node dist/db/migrate.js && node dist/server.js"]
