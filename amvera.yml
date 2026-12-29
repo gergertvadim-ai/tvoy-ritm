@@ -7,4 +7,5 @@ build:
   dockerfile: backend/Dockerfile.amvera
 
 run:
+  persistenceMount: /data
   containerPort: 3000
