@@ -16,6 +16,8 @@ const PLAN_DAYS: Record<string, number | null> = {
   lifetime: null
 };
 
+const FREE_TRIAL_WORKOUTS = 3;
+
 export const TARIFFS = [
   { id: 'monthly_299', title: 'Месяц PRO', priceRub: 299, periodLabel: 'в месяц', badge: null },
   { id: 'yearly_1490', title: 'Год PRO', priceRub: 1490, periodLabel: 'в год (~124 ₽/мес)', badge: 'Выгода 58%' },
@@ -34,27 +36,36 @@ export async function registerBillingAndLegalRoutes(app: FastifyInstance): Promi
   });
 
   app.get('/billing/tariffs', async (_req, reply) => {
-    return reply.send({ trialDays: env.trialDays, tariffs: TARIFFS });
+    return reply.send({ trialWorkouts: FREE_TRIAL_WORKOUTS, tariffs: TARIFFS });
   });
 
   app.get('/billing/status', { preHandler: [requireAuth] }, async (req, reply) => {
-    const { rows } = await pool.query(
-      'SELECT plan_id, status, provider, started_at, expires_at FROM subscriptions WHERE user_id = $1',
-      [req.authUser!.id]
-    );
+    const [{ rows }, countRes] = await Promise.all([
+      pool.query(
+        'SELECT plan_id, status, provider, started_at, expires_at FROM subscriptions WHERE user_id = $1',
+        [req.authUser!.id]
+      ),
+      pool.query<{ cnt: string }>('SELECT COUNT(*)::text AS cnt FROM workouts WHERE user_id = $1', [
+        req.authUser!.id
+      ])
+    ]);
     const sub = rows[0];
+    const workoutsCount = Number(countRes.rows[0]?.cnt || 0);
+    const freeWorkoutsLeft = Math.max(0, FREE_TRIAL_WORKOUTS - workoutsCount);
     const now = Date.now();
-    const isProActive = Boolean(
+    const hasPaidAccess = Boolean(
       sub &&
         (sub.plan_id === 'lifetime' ||
-          ((sub.status === 'active' || sub.status === 'trial') &&
-            (!sub.expires_at || new Date(sub.expires_at).getTime() > now)))
+          (sub.status === 'active' && (!sub.expires_at || new Date(sub.expires_at).getTime() > now)))
     );
+    const isProActive = hasPaidAccess || freeWorkoutsLeft > 0;
 
     return reply.send({
       planId: sub?.plan_id || 'trial',
-      status: isProActive ? sub?.status || 'trial' : 'expired',
+      status: hasPaidAccess ? 'active' : freeWorkoutsLeft > 0 ? 'trial' : 'expired',
       expiresAt: sub?.expires_at || null,
+      trialWorkouts: FREE_TRIAL_WORKOUTS,
+      freeWorkoutsLeft,
       isProActive,
       tariffs: TARIFFS
     });

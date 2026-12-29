@@ -29,12 +29,21 @@
         <p id="welcome-slogan" class="welcome-slogan">Это Твой ритм</p>
         <p id="welcome-subtitle" class="welcome-subtitle">Персональная система тренировок под твой темп и инвентарь.</p>
 
-        <button id="btn-enter-app" class="btn-primary btn-hero" type="button">
+        <button id="btn-enter-app" class="btn-primary btn-hero hidden" type="button">
           <span>Продолжить</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M5 12h14M13 5l7 7-7 7"/>
           </svg>
         </button>
+
+        <div id="welcome-auth-block" class="welcome-auth-actions">
+          <button id="btn-welcome-vkid" class="btn-vk btn-hero" type="button">
+            <span>Войти через VK ID</span>
+          </button>
+          <button id="btn-welcome-skip" class="btn-skip-welcome" type="button">
+            Пропустить пока
+          </button>
+        </div>
       </div>
     </section>
 
@@ -726,39 +735,55 @@
 
     <!-- МОДАЛКА ПОДПИСКИ (PAYWALL) -->
     <div id="modal-paywall" class="modal-backdrop hidden">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 class="modal-title">ТВОЙ РИТМ PRO</h3>
+      <div class="modal-card paywall-modal-card">
+        <div class="modal-header" style="margin-bottom:8px;">
+          <span class="paywall-eyebrow">🔥 ПЕРВЫЕ 3 ТРЕНИРОВКИ БЕСПЛАТНО</span>
           <button class="modal-close" data-close-modal="modal-paywall" type="button">✕</button>
         </div>
-        <p class="setting-desc mb-12">7 дней полного доступа бесплатно. После триала история, достижения и разминка остаются бесплатными навсегда.</p>
-        <div class="paywall-tariffs">
-          <div class="tariff-card">
-            <div>
+        <h3 id="paywall-headline" class="paywall-headline">Твоя программа готова — держи ритм без границ</h3>
+        <p class="setting-desc mb-12">Попробуй 3 тренировки бесплатно, затем выбери удобный тариф.</p>
+
+        <div class="paywall-benefits mb-12">
+          <div class="paywall-benefit"><span>✓</span><span>117 упражнений и 3-фазные схемы (в т.ч. все 66 замен)</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>12 видов домашнего инвентаря и фильтр противопоказаний</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>Точный расчёт ккал с учётом пола, замен и пропусков</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>200 мотивационных фраз с именем и 12 достижений</span></div>
+        </div>
+
+        <div id="paywall-tariffs-list" class="paywall-tariffs">
+          <button type="button" class="tariff-card" data-plan="monthly_299" data-cta="Оформить Месяц PRO · 299 ₽">
+            <div style="text-align:left;">
               <div class="tariff-title">Месяц PRO</div>
-              <div class="tariff-sub">Все 72 программы и 66 замен</div>
+              <div class="tariff-sub">Гибкий старт на 30 дней</div>
             </div>
             <div class="tariff-price">299 ₽<span>/мес</span></div>
-          </div>
-          <div class="tariff-card featured">
-            <div>
-              <div class="tariff-badge">Выгода 58%</div>
+          </button>
+          <button type="button" class="tariff-card featured selected" data-plan="yearly_1490" data-cta="Выбрать Год PRO · 1 490 ₽">
+            <div style="text-align:left;">
+              <div class="tariff-badge">Выгода 58% · Хит</div>
               <div class="tariff-title">Год PRO</div>
-              <div class="tariff-sub">~124 ₽ в месяц</div>
+              <div class="tariff-sub">Всего ~124 ₽ в месяц</div>
             </div>
             <div class="tariff-price">1 490 ₽<span>/год</span></div>
-          </div>
-          <div class="tariff-card">
-            <div>
+          </button>
+          <button type="button" class="tariff-card" data-plan="lifetime" data-cta="Забрать Навсегда · 2 490 ₽">
+            <div style="text-align:left;">
               <div class="tariff-badge">Акция запуска</div>
               <div class="tariff-title">Навсегда</div>
-              <div class="tariff-sub">Разовый платёж</div>
+              <div class="tariff-sub">Один платёж — доступ навсегда</div>
             </div>
             <div class="tariff-price">2 490 ₽<span></span></div>
-          </div>
+          </button>
         </div>
-        <p id="paywall-status-note" class="muted-hint mt-14" style="text-align:center;">
-          Оплата подключается через RuStore Pay SDK на этапе публикации в RuStore.
+
+        <button id="btn-paywall-cta" class="btn-primary btn-hero mt-14" type="button">
+          Выбрать Год PRO · 1 490 ₽
+        </button>
+        <button id="btn-paywall-try-free" class="btn-skip-welcome mt-14" type="button" style="width:100%;">
+          Начать с 3 бесплатных тренировок
+        </button>
+        <p id="paywall-status-note" class="muted-hint" style="text-align:center; margin-top:8px;">
+          История, достижения и разминка всегда бесплатны. Оплата через RuStore Pay подключается при публикации.
         </p>
       </div>
     </div>

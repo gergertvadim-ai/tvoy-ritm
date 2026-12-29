@@ -610,8 +610,43 @@
     if (el) el.textContent = msg;
   }
 
+  const FREE_TRIAL_WORKOUTS = 3;
+
+  function isUserSignedIn() {
+    return Boolean(apiClient && apiClient.getSession());
+  }
+
+  function hasProOrFreeWorkoutAccess() {
+    if (state.subscription && state.subscription.isProActive) return true;
+    return (Array.isArray(state.history) ? state.history.length : 0) < FREE_TRIAL_WORKOUTS;
+  }
+
+  function refreshUserBranding() {
+    const displayName = (state.userProfile && state.userProfile.userName) || profile.userName || 'Атлет';
+    profile.userName = displayName;
+    const sloganEl = byId('welcome-slogan');
+    if (sloganEl) {
+      sloganEl.textContent = displayName && displayName !== 'Атлет'
+        ? `${displayName}, это Твой ритм`
+        : 'Это Твой ритм';
+    }
+    const topbarEl = byId('topbar-user');
+    if (topbarEl) {
+      topbarEl.textContent = displayName && displayName !== 'Атлет'
+        ? `Профиль: ${displayName}`
+        : 'Твой личный профиль';
+    }
+    const enterBtn = byId('btn-enter-app');
+    const authBlock = byId('welcome-auth-block');
+    const signedIn = isUserSignedIn();
+    if (enterBtn && authBlock) {
+      enterBtn.classList.toggle('hidden', !signedIn);
+      authBlock.classList.toggle('hidden', signedIn);
+    }
+  }
+
   function applyProfileTheme() {
-    const resolvedTheme = profile.theme || (profile.gender === 'female' ? 'female' : 'male');
+    const resolvedTheme = profile.gender === 'female' ? 'female' : (profile.gender === 'male' ? 'male' : (profile.theme || 'male'));
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
@@ -792,12 +827,34 @@
   async function initBackendSync() {
     if (!apiClient || !apiClient.isConfigured()) return;
     try {
-      await apiClient.completeVkIdCallbackIfPresent();
+      const cb = await apiClient.completeVkIdCallbackIfPresent();
+      if (cb && cb.ok) {
+        refreshUserBranding();
+      }
     } catch (_) {}
     if (!apiClient.getSession()) return;
     try {
       await apiClient.flushSyncQueue();
-      await apiClient.bootstrap();
+      const boot = await apiClient.bootstrap();
+      if (boot && boot.ok && boot.data) {
+        const bp = boot.data.profile;
+        if (bp) {
+          const nextName = bp.display_name && bp.display_name !== 'Атлет' ? bp.display_name : profile.userName;
+          const nextGender = bp.gender === 'female' ? 'female' : (bp.gender === 'male' ? 'male' : profile.gender);
+          if (nextName) profile.userName = nextName;
+          if (nextGender) profile.gender = nextGender;
+          state.userProfile = {
+            ...(state.userProfile || {}),
+            userName: profile.userName || 'Атлет',
+            gender: profile.gender === 'female' ? 'female' : 'male'
+          };
+          applyProfileTheme();
+          refreshUserBranding();
+        }
+        if (boot.data.subscription) {
+          state.subscription = boot.data.subscription;
+        }
+      }
     } catch (e) {
       console.warn('Backend sync skipped:', e);
     }
@@ -2272,6 +2329,7 @@
   }
 
   function renderAll() {
+    refreshUserBranding();
     renderWorkoutTab();
     renderAnalytics();
     renderSettings();
@@ -2348,13 +2406,11 @@
     loadLocalState();
     applyProfileTheme();
 
-    byId('welcome-slogan').textContent =
-      profile.welcomeSlogan || `${profile.userName}, это Твой ритм`;
+    refreshUserBranding();
     byId('welcome-subtitle').textContent =
       pickRandom(WELCOME_SUBTITLES) || profile.welcomeSubtitle || 'Твоё тело — главный проект. Начни с одного подхода прямо сейчас.';
-    byId('topbar-user').textContent = `Профиль: ${profile.userName}`;
 
-    byId('btn-enter-app').addEventListener('click', () => {
+    const enterMainOrOnboarding = () => {
       playSignal();
       if (!state.onboardingCompleted) {
         openOnboarding();
@@ -2364,7 +2420,23 @@
         byId('main-layout').classList.remove('hidden');
         renderAll();
       }
-    });
+    };
+
+    byId('btn-enter-app').addEventListener('click', enterMainOrOnboarding);
+
+    const welcomeVkBtn = byId('btn-welcome-vkid');
+    if (welcomeVkBtn) {
+      welcomeVkBtn.addEventListener('click', () => {
+        const fb = byId('auth-modal-feedback');
+        if (fb) fb.textContent = '';
+        byId('modal-auth').classList.remove('hidden');
+      });
+    }
+
+    const welcomeSkipBtn = byId('btn-welcome-skip');
+    if (welcomeSkipBtn) {
+      welcomeSkipBtn.addEventListener('click', enterMainOrOnboarding);
+    }
 
     const onboardingEl = byId('onboarding-screen');
     if (onboardingEl) {
@@ -2456,6 +2528,12 @@
 
           renderAll();
           await saveState(true, false);
+
+          // После онбординга показываем красивый экран тарифов с 3 бесплатными тренировками
+          if (!state.subscription || !state.subscription.isProActive) {
+            const pw = byId('modal-paywall');
+            if (pw) pw.classList.remove('hidden');
+          }
         } catch (err) {
           console.error('Onboarding finish error:', err);
           byId('onboarding-screen').classList.add('hidden');
@@ -2573,7 +2651,21 @@
     });
 
     byId('btn-start-warmup').addEventListener('click', () => startSession('warmup'));
-    byId('btn-start-workout').addEventListener('click', () => startSession('workout'));
+    byId('btn-start-workout').addEventListener('click', () => {
+      // Если пользователь пропустил вход на первом экране — мягко просим войти перед тренировкой
+      if (!isUserSignedIn() && apiClient && apiClient.isConfigured()) {
+        const fb = byId('auth-modal-feedback');
+        if (fb) fb.textContent = 'Войдите через VK ID, чтобы начать тренировку и сохранить прогресс.';
+        byId('modal-auth').classList.remove('hidden');
+        return;
+      }
+      // После 3 бесплатных тренировок открываем экран тарифов
+      if (!hasProOrFreeWorkoutAccess()) {
+        byId('modal-paywall').classList.remove('hidden');
+        return;
+      }
+      startSession('workout');
+    });
 
     byId('btn-player-skip').addEventListener('click', () => {
       if (player.mode === 'workout' && player.sessionLog[player.exIndex]) {
@@ -2765,6 +2857,34 @@
       });
     }
 
+    // Интерактивный выбор тарифа на экране Paywall
+    let selectedPlanCta = 'Выбрать Год PRO · 1 490 ₽';
+    const paywallCtaBtn = byId('btn-paywall-cta');
+    document.querySelectorAll('#paywall-tariffs-list .tariff-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#paywall-tariffs-list .tariff-card').forEach((c) => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedPlanCta = card.dataset.cta || selectedPlanCta;
+        if (paywallCtaBtn) paywallCtaBtn.textContent = selectedPlanCta;
+      });
+    });
+
+    if (paywallCtaBtn) {
+      paywallCtaBtn.addEventListener('click', () => {
+        const note = byId('paywall-status-note');
+        if (note) {
+          note.textContent = 'Оплата через RuStore Pay подключается на этапе публикации. Сейчас тебе доступны 3 бесплатные тренировки!';
+        }
+      });
+    }
+
+    const paywallTryFreeBtn = byId('btn-paywall-try-free');
+    if (paywallTryFreeBtn) {
+      paywallTryFreeBtn.addEventListener('click', () => {
+        byId('modal-paywall').classList.add('hidden');
+      });
+    }
+
     const LEGAL_TEXTS = {
       privacy: {
         title: 'Политика конфиденциальности (152-ФЗ)',
@@ -2772,7 +2892,7 @@
       },
       terms: {
         title: 'Пользовательское соглашение / Оферта',
-        body: 'Приложение предоставляет доступ к программам домашних тренировок и аналитике. Новым пользователям доступен бесплатный пробный период 7 дней. После окончания триала история тренировок, достижения и разминка остаются бесплатными, а запуск новых тренировок и замен упражнений доступен по подписке (299 ₽/мес, 1 490 ₽/год или 2 490 ₽ навсегда).'
+        body: 'Приложение предоставляет доступ к программам домашних тренировок и аналитике. Новым пользователям доступны первые 3 тренировки бесплатно. После этого история тренировок, достижения и разминка остаются бесплатными, а запуск новых тренировок и замен упражнений доступен по подписке (299 ₽/мес, 1 490 ₽/год или 2 490 ₽ навсегда).'
       },
       medical: {
         title: 'Отказ от медицинской ответственности',
