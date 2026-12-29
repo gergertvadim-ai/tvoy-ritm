@@ -265,8 +265,8 @@
   ];
 
   const catalog = window.RitmCatalog;
-  const cloud = window.RitmCloud;
-  const STORAGE_KEY = (cloud && cloud.STORAGE_KEY) || `ritm_state_${profile.id || 'default'}_v1`;
+  const apiClient = window.RitmApi;
+  const STORAGE_KEY = (apiClient && apiClient.STORAGE_KEY) || 'tvoy_ritm_state_v4';
 
   const VALID_GOALS = ['comeback', 'weight_loss', 'toning', 'strength'];
   const WORKOUTS_PER_STAGE = 12;
@@ -717,6 +717,25 @@
     state.dayIndex = ((Number(state.dayIndex) || 0) % 3 + 3) % 3;
   }
 
+  function applySavedUserProfileFromState() {
+    if (state.userProfile && typeof state.userProfile === 'object') {
+      const up = state.userProfile;
+      if (up.userName) profile.userName = String(up.userName);
+      if (up.gender === 'male' || up.gender === 'female') {
+        profile.gender = up.gender;
+        document.documentElement.setAttribute('data-theme', up.gender);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', up.gender === 'female' ? '#0E0B10' : '#0B0D10');
+      }
+      if (Array.isArray(up.inventory) && up.inventory.length > 0) {
+        profile.inventory = up.inventory.slice();
+      }
+      if (up.guiltyPleasure && typeof up.guiltyPleasure === 'object') {
+        profile.guiltyPleasure = { ...up.guiltyPleasure };
+      }
+    }
+  }
+
   function loadLocalState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -728,6 +747,7 @@
           settings: { ...state.settings, ...(parsed.settings || {}) }
         };
       }
+      applySavedUserProfileFromState();
       normalizeStateValues();
     } catch (e) {
       console.warn('Local state parse failed:', e);
@@ -742,58 +762,53 @@
       console.warn('LocalStorage error:', e);
     }
 
-    if (syncRemote && cloud && typeof cloud.pushToCloud === 'function') {
+    if (syncRemote && apiClient && apiClient.isConfigured() && apiClient.getSession()) {
       try {
-        const res = await cloud.pushToCloud(state);
-        if (res && res.status === 'synced') {
-          if (showManualStatus) setFeedback('Данные успешно сохранены в облачный сейф Supabase.');
-        } else if (res && res.status === 'offline') {
-          if (showManualStatus) setFeedback('Облако не настроено, сохранено только на устройстве.');
-        } else if (showManualStatus) {
-          setFeedback(`Не удалось отправить в облако (${(res && (res.message || res.code)) || 'ошибка'}).`);
+        const res = await apiClient.patchProfile({
+          displayName: profile.userName || 'Атлет',
+          gender: profile.gender === 'female' ? 'female' : 'male',
+          level: state.level,
+          goal: state.goal,
+          stage: state.stage,
+          stageWorkouts: state.stageWorkouts,
+          dayIndex: state.dayIndex,
+          inventory: Array.isArray(profile.inventory) && profile.inventory.length > 0 ? profile.inventory : ['bodyweight'],
+          settings: state.settings
+        });
+        if (showManualStatus) {
+          setFeedback(res.ok ? 'Данные синхронизированы с сервером в РФ.' : 'Сохранено локально (сервер недоступен).');
         }
       } catch (e) {
-        if (showManualStatus) setFeedback('Сохранено локально (облако недоступно).');
+        if (showManualStatus) setFeedback('Сохранено локально (сервер недоступен).');
       }
     } else if (showManualStatus) {
-      setFeedback('Сохранено локально.');
+      setFeedback('Сохранено на устройстве.');
     }
   }
 
-  async function initCloudSync() {
-    if (!cloud || typeof cloud.getConfig !== 'function' || typeof cloud.pullFromCloud !== 'function') return;
-    const cfg = cloud.getConfig();
-    const tokenInfo = byId('settings-token-info');
-    if (tokenInfo) {
-      tokenInfo.textContent = cfg.enabled ? `Ключ сейфа: ${cfg.token}` : 'Облачный сейф не настроен';
-    }
-    if (!cfg.enabled) return;
-
+  async function initBackendSync() {
+    if (!apiClient || !apiClient.isConfigured()) return;
     try {
-      const remote = await cloud.pullFromCloud();
-      if (remote && remote.status === 'ok' && remote.payload) {
-        const remoteDate = remote.payload.updatedAt ? new Date(remote.payload.updatedAt).getTime() : 0;
-        const localDate = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
-        if (!state.updatedAt || remoteDate > localDate) {
-          state = {
-            ...state,
-            ...remote.payload,
-            settings: { ...state.settings, ...(remote.payload.settings || {}) }
-          };
-          normalizeStateValues();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll();
-        }
-      } else if (remote && remote.status === 'empty') {
-        await saveState(true, false);
-      }
+      await apiClient.completeVkIdCallbackIfPresent();
+    } catch (_) {}
+    if (!apiClient.getSession()) return;
+    try {
+      await apiClient.flushSyncQueue();
+      await apiClient.bootstrap();
     } catch (e) {
-      console.warn('Cloud sync skipped:', e);
+      console.warn('Backend sync skipped:', e);
     }
   }
 
-  function exportJsonBackup() {
-    const jsonStr = JSON.stringify(state, null, 2);
+  async function exportJsonBackup() {
+    let payload = state;
+    if (apiClient && apiClient.isConfigured() && apiClient.getSession()) {
+      const remote = await apiClient.exportAccount();
+      if (remote && remote.ok && remote.data) {
+        payload = remote.data;
+      }
+    }
+    const jsonStr = JSON.stringify(payload, null, 2);
     const filename = `tvoy-ritm-${profile.id || 'backup'}-${todayIso()}.json`;
     try {
       const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -2354,8 +2369,55 @@
     if (finishOnbBtn) {
       finishOnbBtn.addEventListener('click', async () => {
         try {
+          const nameInput = byId('onb-name-input');
+          const pickedName = nameInput && nameInput.value.trim() ? nameInput.value.trim() : '';
+          const activeGenderBtn = document.querySelector('#onb-gender-selector .seg-btn.active');
+          const pickedGender = activeGenderBtn ? activeGenderBtn.dataset.gender : (profile.gender || 'male');
+          const pickedInv = Array.from(document.querySelectorAll('#onb-inventory-selector .onb-chip.active'))
+            .map((el) => el.dataset.gear)
+            .filter(Boolean);
+          const guiltyMap = {
+            cake: { name: 'Кусок торта', emoji: '🍰', kcalPerUnit: 400, titleLabel: 'Торт в копилке', unitNominative: 'кусок торта', unitGenitive: 'порции торта', unitPlural: 'кусков торта' },
+            coffee: { name: 'Кофе с десертом', emoji: '☕', kcalPerUnit: 250, titleLabel: 'Кофе с десертом', unitNominative: 'чашка с десертом', unitGenitive: 'чашки с десертом', unitPlural: 'чашек с десертом' },
+            pizza: { name: 'Кусок пиццы', emoji: '🍕', kcalPerUnit: 300, titleLabel: 'Пицца в копилке', unitNominative: 'кусок пиццы', unitGenitive: 'кусочка пиццы', unitPlural: 'кусков пиццы' },
+            burger: { name: 'Бургер', emoji: '🍔', kcalPerUnit: 500, titleLabel: 'Бургеры в копилке', unitNominative: 'бургер', unitGenitive: 'бургера', unitPlural: 'бургеров' },
+            chocolate: { name: 'Плитка шоколада', emoji: '🍫', kcalPerUnit: 540, titleLabel: 'Шоколад в копилке', unitNominative: 'плитка шоколада', unitGenitive: 'плитки шоколада', unitPlural: 'плиток шоколада' }
+          };
+          const guiltySel = byId('onb-guilty-select');
+          const pickedGuilty = guiltySel && guiltyMap[guiltySel.value] ? guiltyMap[guiltySel.value] : null;
+
+          if (pickedName) profile.userName = pickedName;
+          if (pickedGender === 'male' || pickedGender === 'female') {
+            profile.gender = pickedGender;
+            document.documentElement.setAttribute('data-theme', pickedGender);
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', pickedGender === 'female' ? '#0E0B10' : '#0B0D10');
+          }
+          if (pickedInv.length > 0) profile.inventory = pickedInv;
+          if (pickedGuilty) profile.guiltyPleasure = pickedGuilty;
+
+          // Сохраняем персонализацию в state / localStorage (переживает перезапуск приложения!)
+          state.userProfile = {
+            userName: profile.userName || 'Атлет',
+            gender: profile.gender === 'female' ? 'female' : 'male',
+            inventory: Array.isArray(profile.inventory) && profile.inventory.length > 0 ? profile.inventory.slice() : ['bodyweight'],
+            guiltyPleasure: profile.guiltyPleasure ? { ...profile.guiltyPleasure } : undefined
+          };
+
           applyGoalAndLevel(tempOnboarding.goal, tempOnboarding.level, true);
           state.onboardingCompleted = true;
+
+          // Отправляем онбординг в российский бэкенд, если пользователь вошёл
+          if (window.RitmApi && window.RitmApi.isConfigured() && window.RitmApi.getSession()) {
+            window.RitmApi.saveOnboarding({
+              displayName: profile.userName || 'Атлет',
+              gender: profile.gender === 'female' ? 'female' : 'male',
+              level: state.level,
+              goal: state.goal,
+              inventory: Array.isArray(profile.inventory) && profile.inventory.length > 0 ? profile.inventory : ['bodyweight'],
+              guiltyPleasure: pickedGuilty || undefined
+            }).catch(() => {});
+          }
 
           byId('onboarding-screen').classList.add('hidden');
           byId('welcome-screen').classList.add('hidden');
@@ -2373,6 +2435,33 @@
         }
       });
     }
+
+    // Расширенные переключатели коммерческого онбординга (пол/тема и инвентарь)
+    document.querySelectorAll('#onb-gender-selector .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#onb-gender-selector .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const g = btn.dataset.gender === 'female' ? 'female' : 'male';
+        document.documentElement.setAttribute('data-theme', g);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', g === 'female' ? '#0E0B10' : '#0B0D10');
+      });
+    });
+
+    document.querySelectorAll('#onb-inventory-selector .onb-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const gear = chip.dataset.gear;
+        if (gear === 'bodyweight') {
+          document.querySelectorAll('#onb-inventory-selector .onb-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+        } else {
+          chip.classList.toggle('active');
+          const bwChip = document.querySelector('#onb-inventory-selector .onb-chip[data-gear="bodyweight"]');
+          const anyActive = document.querySelectorAll('#onb-inventory-selector .onb-chip.active').length > 0;
+          if (bwChip) bwChip.classList.toggle('active', !anyActive);
+        }
+      });
+    });
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -2462,7 +2551,12 @@
       }
     });
 
-    byId('btn-player-close').addEventListener('click', () => finishSession(false));
+    byId('btn-player-close').addEventListener('click', () => {
+      if (player.mode === 'workout' && player.active) {
+        if (!window.confirm('Завершить текущую тренировку без сохранения результата?')) return;
+      }
+      finishSession(false);
+    });
 
     byId('btn-player-pause').addEventListener('click', (e) => {
       player.paused = !player.paused;
@@ -2564,12 +2658,17 @@
       byId('modal-measure').classList.remove('hidden');
     });
     byId('btn-save-measure').addEventListener('click', async () => {
+      const weight = (byId('inp-weight').value || '').trim();
+      const waist = (byId('inp-waist').value || '').trim();
+      const chest = (byId('inp-chest').value || '').trim();
+      const hips = (byId('inp-hips').value || '').trim();
+      if (!weight && !waist && !chest && !hips) return;
       state.measurements.push({
         date: todayIso(),
-        weight: byId('inp-weight').value,
-        waist: byId('inp-waist').value,
-        chest: byId('inp-chest').value,
-        hips: byId('inp-hips').value
+        weight,
+        waist,
+        chest,
+        hips
       });
       byId('modal-measure').classList.add('hidden');
       await saveState(true, false);
@@ -2603,8 +2702,187 @@
     byId('btn-sync-now').addEventListener('click', () => saveState(true, true));
     byId('btn-export-json').addEventListener('click', exportJsonBackup);
 
+    // Коммерческие модалки: VK ID / вход, Paywall, юр. документы (152-ФЗ), удаление аккаунта
+    const openAuthBtn = byId('btn-open-auth-modal');
+    if (openAuthBtn) {
+      openAuthBtn.addEventListener('click', () => {
+        const fb = byId('auth-modal-feedback');
+        if (fb) fb.textContent = '';
+        byId('modal-auth').classList.remove('hidden');
+      });
+    }
+
+    const openPaywallBtn = byId('btn-open-paywall');
+    if (openPaywallBtn) {
+      openPaywallBtn.addEventListener('click', () => {
+        byId('modal-paywall').classList.remove('hidden');
+      });
+    }
+
+    const LEGAL_TEXTS = {
+      privacy: {
+        title: 'Политика конфиденциальности (152-ФЗ)',
+        body: 'Персональные данные пользователей «ТВОЙ РИТМ» хранятся на серверах на территории Российской Федерации. Мы собираем только имя/ник для обращения, параметры программы тренировок, историю тренировок, замеры и технический идентификатор входа (VK ID или email). Вы можете в любой момент экспортировать или полностью удалить свои данные в разделе «Настройки».'
+      },
+      terms: {
+        title: 'Пользовательское соглашение / Оферта',
+        body: 'Приложение предоставляет доступ к программам домашних тренировок и аналитике. Новым пользователям доступен бесплатный пробный период 7 дней. После окончания триала история тренировок, достижения и разминка остаются бесплатными, а запуск новых тренировок и замен упражнений доступен по подписке (299 ₽/мес, 1 490 ₽/год или 2 490 ₽ навсегда).'
+      },
+      medical: {
+        title: 'Отказ от медицинской ответственности',
+        body: 'Программы «ТВОЙ РИТМ» носят информационно-оздоровительный характер и не являются медицинской услугой. Расчёт калорий является ориентировочным. При наличии хронических заболеваний, травм или болевых ощущений проконсультируйтесь с врачом перед началом занятий.'
+      }
+    };
+
+    const showLegalDoc = (key) => {
+      const doc = LEGAL_TEXTS[key];
+      if (!doc) return;
+      byId('modal-legal-title').textContent = doc.title;
+      byId('modal-legal-body').textContent = doc.body;
+      byId('modal-legal-info').classList.remove('hidden');
+    };
+    const privBtn = byId('btn-open-privacy');
+    const termsBtn = byId('btn-open-terms');
+    const medBtn = byId('btn-open-medical');
+    if (privBtn) privBtn.addEventListener('click', () => showLegalDoc('privacy'));
+    if (termsBtn) termsBtn.addEventListener('click', () => showLegalDoc('terms'));
+    if (medBtn) medBtn.addEventListener('click', () => showLegalDoc('medical'));
+
+    const updateAccountStatusLabel = () => {
+      const statusEl = byId('settings-account-status');
+      if (!statusEl) return;
+      const api = window.RitmApi;
+      if (api && api.getSession()) {
+        statusEl.textContent = 'Аккаунт подключён · синхронизация с сервером в РФ активна';
+      } else if (api && !api.isConfigured()) {
+        statusEl.textContent = 'Автономный режим (сервер подключается после запуска Amvera)';
+      } else {
+        statusEl.textContent = 'Автономный режим (войдите через VK ID для сохранения в облаке)';
+      }
+    };
+    updateAccountStatusLabel();
+
+    const getConsents = () => {
+      const p = byId('auth-consent-privacy');
+      const t = byId('auth-consent-terms');
+      if (!p || !t || !p.checked || !t.checked) return null;
+      return { privacyAccepted: true, termsAccepted: true, medicalAccepted: true };
+    };
+
+    document.querySelectorAll('[data-open-legal]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showLegalDoc(btn.dataset.openLegal);
+      });
+    });
+
+    const vkidBtn = byId('btn-vkid-login');
+    if (vkidBtn) {
+      vkidBtn.addEventListener('click', () => {
+        const fb = byId('auth-modal-feedback');
+        if (!getConsents()) {
+          if (fb) fb.textContent = 'Отметьте оба согласия с документами перед входом.';
+          return;
+        }
+        if (!window.RitmApi || !window.RitmApi.isConfigured()) {
+          if (fb) fb.textContent = 'Сервер ещё не подключён — приложение продолжает работать офлайн.';
+          return;
+        }
+        window.RitmApi.startVkIdLogin();
+      });
+    }
+
+    const emailLoginBtn = byId('btn-email-login');
+    if (emailLoginBtn) {
+      emailLoginBtn.addEventListener('click', async () => {
+        const fb = byId('auth-modal-feedback');
+        const email = (byId('auth-email-input').value || '').trim();
+        const password = byId('auth-password-input').value || '';
+        if (!email || !password) {
+          if (fb) fb.textContent = 'Введите email и пароль.';
+          return;
+        }
+        if (!window.RitmApi || !window.RitmApi.isConfigured()) {
+          if (fb) fb.textContent = 'Сервер ещё не подключён — приложение продолжает работать офлайн.';
+          return;
+        }
+        const res = await window.RitmApi.loginWithEmail(email, password);
+        if (res.ok) {
+          byId('modal-auth').classList.add('hidden');
+          updateAccountStatusLabel();
+        } else if (fb) {
+          fb.textContent = res.message || 'Не удалось войти.';
+        }
+      });
+    }
+
+    const emailRegBtn = byId('btn-email-register');
+    if (emailRegBtn) {
+      emailRegBtn.addEventListener('click', async () => {
+        const fb = byId('auth-modal-feedback');
+        const consents = getConsents();
+        if (!consents) {
+          if (fb) fb.textContent = 'Поставьте галочку согласия с документами.';
+          return;
+        }
+        const email = (byId('auth-email-input').value || '').trim();
+        const password = byId('auth-password-input').value || '';
+        if (!email || password.length < 8) {
+          if (fb) fb.textContent = 'Укажите email и пароль не короче 8 символов.';
+          return;
+        }
+        if (!window.RitmApi || !window.RitmApi.isConfigured()) {
+          if (fb) fb.textContent = 'Сервер ещё не подключён — приложение продолжает работать офлайн.';
+          return;
+        }
+        const res = await window.RitmApi.registerWithEmail(email, password, profile.userName || 'Атлет', consents);
+        if (res.ok) {
+          byId('modal-auth').classList.add('hidden');
+          updateAccountStatusLabel();
+        } else if (fb) {
+          fb.textContent = res.message || 'Не удалось зарегистрироваться.';
+        }
+      });
+    }
+
+    const openDelBtn = byId('btn-open-delete-account');
+    if (openDelBtn) {
+      openDelBtn.addEventListener('click', () => {
+        byId('modal-delete-account').classList.remove('hidden');
+      });
+    }
+
+    const confirmDelBtn = byId('btn-confirm-delete-account');
+    if (confirmDelBtn) {
+      confirmDelBtn.addEventListener('click', async () => {
+        if (window.RitmApi && window.RitmApi.isConfigured() && window.RitmApi.getSession()) {
+          const res = await window.RitmApi.deleteAccount();
+          if (!res || !res.ok) {
+            window.alert('Не удалось подтвердить удаление на сервере. Проверьте интернет и попробуйте снова.');
+            return;
+          }
+        } else if (window.RitmApi) {
+          window.RitmApi.saveSession(null);
+          if (window.RitmApi.clearLocalCaches) window.RitmApi.clearLocalCaches();
+        }
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem('tvoy_ritm_recent_finish_phrases_v1');
+        } catch (_) {}
+        byId('modal-delete-account').classList.add('hidden');
+        window.location.reload();
+      });
+    }
+
+    window.addEventListener('online', () => {
+      if (apiClient && apiClient.isConfigured() && apiClient.getSession()) {
+        apiClient.flushSyncQueue().catch(() => {});
+      }
+    });
+
     renderAll();
-    initCloudSync();
+    initBackendSync();
   }
 
   document.addEventListener('DOMContentLoaded', init);

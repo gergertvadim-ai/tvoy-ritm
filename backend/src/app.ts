@@ -10,13 +10,19 @@ import { registerBillingAndLegalRoutes } from './modules/billing.routes.js';
 
 export async function buildApp() {
   const app = Fastify({
+    trustProxy: true,
     logger: {
       level: env.isProd ? 'info' : 'debug'
     }
   });
 
   await app.register(helmet, {
-    contentSecurityPolicy: false
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"]
+      }
+    }
   });
 
   await app.register(cors, {

@@ -1592,6 +1592,9 @@ input:checked + .slider:before {
   z-index: 50;
   pointer-events: auto;
   overflow-y: auto;
+  align-items: flex-start;
+  padding-top: calc(18px + env(safe-area-inset-top));
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
 }
 
 #onboarding-screen .welcome-glow {
@@ -1867,4 +1870,179 @@ input:checked + .slider:before {
   .complete-overlay.is-animating .complete-actions {
     animation: none !important;
   }
+}
+
+/* === КОММЕРЧЕСКИЙ ОНБОРДИНГ, АВТОРИЗАЦИЯ, PAYWALL И УДАЛЕНИЕ АККАУНТА === */
+.onb-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.onb-chip {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.onb-chip.active {
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-dim);
+  color: var(--text-primary);
+}
+
+.btn-vk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-lime);
+  color: var(--bg-base);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 13px 16px;
+  cursor: pointer;
+}
+
+.consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.consent-check input {
+  margin-top: 2px;
+  accent-color: var(--accent-lime);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin: 10px 0;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paywall-tariffs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tariff-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.tariff-card.featured {
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-dim);
+}
+
+.tariff-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-lime);
+  margin-bottom: 2px;
+}
+
+.tariff-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.tariff-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tariff-price {
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.tariff-price span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+
+.legal-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legal-link-btn {
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legal-inline-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-lime);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  color: var(--accent-coral);
+  border: 1px solid var(--accent-coral);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-danger-solid {
+  background: var(--accent-coral);
+  color: var(--bg-base);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
 }

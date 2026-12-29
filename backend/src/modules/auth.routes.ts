@@ -56,7 +56,10 @@ async function issueSession(userId: string, role: string, deviceInfo?: string) {
 
 export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   // Основной вход через VK ID (OAuth 2.1 + PKCE, соответствие 149-ФЗ)
-  app.post('/auth/vkid/exchange', async (req, reply) => {
+  app.post(
+    '/auth/vkid/exchange',
+    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (req, reply) => {
     const parsed = vkidSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: 'validation_error', details: parsed.error.flatten() });
@@ -137,7 +140,10 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Резервная регистрация по email + пароль (для пользователей без VK)
-  app.post('/auth/register', async (req, reply) => {
+  app.post(
+    '/auth/register',
+    { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } },
+    async (req, reply) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: 'validation_error', details: parsed.error.flatten() });
@@ -185,7 +191,10 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Резервный вход по email + пароль (в т.ч. для тестового аккаунта модератора RuStore)
-  app.post('/auth/login', async (req, reply) => {
+  app.post(
+    '/auth/login',
+    { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } },
+    async (req, reply) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: 'validation_error', details: parsed.error.flatten() });
@@ -206,7 +215,10 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Ротация refresh token
-  app.post('/auth/refresh', async (req, reply) => {
+  app.post(
+    '/auth/refresh',
+    { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+    async (req, reply) => {
     const parsed = refreshSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: 'validation_error' });

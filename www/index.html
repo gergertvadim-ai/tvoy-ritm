@@ -49,7 +49,24 @@
 
         <div class="card" style="padding:14px; margin-bottom:12px;">
           <div class="section-row">
-            <span class="field-label">1. Уровень сложности</span>
+            <span class="field-label">1. Как к тебе обращаться?</span>
+          </div>
+          <input id="onb-name-input" type="text" class="select-input btn-full" maxlength="60" placeholder="Например, Вадим или Ирина" />
+        </div>
+
+        <div class="card" style="padding:14px; margin-bottom:12px;">
+          <div class="section-row">
+            <span class="field-label">2. Пол и стиль оформления</span>
+          </div>
+          <div id="onb-gender-selector" class="segmented-control">
+            <button type="button" class="seg-btn active" data-gender="male">Мужской</button>
+            <button type="button" class="seg-btn" data-gender="female">Женский</button>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px; margin-bottom:12px;">
+          <div class="section-row">
+            <span class="field-label">3. Уровень сложности</span>
           </div>
           <div id="onb-level-selector" class="segmented-control">
             <button type="button" class="seg-btn" data-level="beginner">Новичок</button>
@@ -58,9 +75,9 @@
           </div>
         </div>
 
-        <div class="card" style="padding:14px; margin-bottom:18px;">
+        <div class="card" style="padding:14px; margin-bottom:12px;">
           <div class="section-row">
-            <span class="field-label">2. Цель тренировок</span>
+            <span class="field-label">4. Цель тренировок</span>
           </div>
           <div id="onb-goal-selector" style="display:flex; flex-direction:column; gap:8px;">
             <button type="button" class="btn-secondary onb-goal-btn" data-goal="comeback" style="justify-content:flex-start; text-align:left;">
@@ -76,6 +93,33 @@
               💪 Сила и мышечный тонус
             </button>
           </div>
+        </div>
+
+        <div class="card" style="padding:14px; margin-bottom:12px;">
+          <div class="section-row">
+            <span class="field-label">5. Что есть дома из инвентаря?</span>
+          </div>
+          <div id="onb-inventory-selector" class="onb-chip-grid">
+            <button type="button" class="onb-chip active" data-gear="bodyweight">Без инвентаря</button>
+            <button type="button" class="onb-chip" data-gear="dumbbells_3_10">Гантели (3–10 кг)</button>
+            <button type="button" class="onb-chip" data-gear="band">Фитнес-резинка</button>
+            <button type="button" class="onb-chip" data-gear="jump_rope">Скакалка</button>
+            <button type="button" class="onb-chip" data-gear="barbell">Штанга / гриф</button>
+            <button type="button" class="onb-chip" data-gear="ankle_weights_1">Утяжелители 1 кг</button>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px; margin-bottom:18px;">
+          <div class="section-row">
+            <span class="field-label">6. Любимая «вкусняшка» (по желанию)</span>
+          </div>
+          <select id="onb-guilty-select" class="select-input btn-full">
+            <option value="cake">🍰 Кусок торта (400 ккал)</option>
+            <option value="coffee">☕ Кофе с десертом (250 ккал)</option>
+            <option value="pizza">🍕 Кусок пиццы (300 ккал)</option>
+            <option value="burger">🍔 Бургер (500 ккал)</option>
+            <option value="chocolate">🍫 Плитка шоколада (540 ккал)</option>
+          </select>
         </div>
 
         <button id="btn-finish-onboarding" class="btn-primary btn-hero" type="button">
@@ -343,13 +387,29 @@
         </div>
 
         <div class="card">
-          <h3 class="card-title">Облачный сейф и резервная копия</h3>
-          <p id="settings-token-info" class="setting-desc mb-12 hidden">Ключ сейфа: —</p>
+          <h3 class="card-title">Резервная копия и экспорт</h3>
           <p id="settings-action-feedback" class="accent-text mb-12" style="font-size:12px; font-weight:700;"></p>
           <div class="backup-actions">
-            <button id="btn-sync-now" class="btn-secondary" type="button">☁ Сохранить в облако</button>
+            <button id="btn-sync-now" class="btn-secondary" type="button">☁ Синхронизировать</button>
             <button id="btn-export-json" class="btn-ghost-sm" type="button">Экспорт JSON</button>
           </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Аккаунт и подписка</h3>
+          <p id="settings-account-status" class="setting-desc mb-12">Автономный режим (данные сохраняются на устройстве)</p>
+          <div class="backup-actions mb-12">
+            <button id="btn-open-auth-modal" class="btn-secondary" type="button">🔐 Войти через VK ID</button>
+            <button id="btn-open-paywall" class="btn-primary" type="button">💎 Тарифы PRO</button>
+          </div>
+          <div class="legal-links-list">
+            <button id="btn-open-privacy" class="legal-link-btn" type="button">Политика конфиденциальности</button>
+            <button id="btn-open-terms" class="legal-link-btn" type="button">Пользовательское соглашение / Оферта</button>
+            <button id="btn-open-medical" class="legal-link-btn" type="button">Отказ от медицинской ответственности</button>
+          </div>
+          <button id="btn-open-delete-account" class="btn-danger-outline btn-full mt-14" type="button">
+            Удалить аккаунт и все данные
+          </button>
         </div>
       </main>
 
@@ -610,18 +670,106 @@
       </div>
     </div>
 
+    <!-- МОДАЛКА АВТОРИЗАЦИИ (VK ID + резервный логин) -->
+    <div id="modal-auth" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">Вход в «ТВОЙ РИТМ»</h3>
+          <button class="modal-close" data-close-modal="modal-auth" type="button">✕</button>
+        </div>
+        <p class="setting-desc mb-12">Синхронизирует прогресс между устройствами и защищает данные на серверах в РФ (152-ФЗ).</p>
+        <label class="consent-check mb-10">
+          <input id="auth-consent-privacy" type="checkbox" />
+          <span>Даю согласие на обработку персональных данных в соответствии с <button type="button" class="legal-inline-link" data-open-legal="privacy">Политикой конфиденциальности (152-ФЗ)</button>.</span>
+        </label>
+        <label class="consent-check mb-12">
+          <input id="auth-consent-terms" type="checkbox" />
+          <span>Принимаю <button type="button" class="legal-inline-link" data-open-legal="terms">Оферту</button> и <button type="button" class="legal-inline-link" data-open-legal="medical">отказ от медицинской ответственности</button>.</span>
+        </label>
+        <button id="btn-vkid-login" class="btn-vk btn-full mb-12" type="button">Войти через VK ID</button>
+        <div class="auth-divider"><span>или резервный вход по паролю</span></div>
+        <div class="form-stack">
+          <input id="auth-email-input" type="email" class="select-input btn-full" placeholder="Email" />
+          <input id="auth-password-input" type="password" class="select-input btn-full" placeholder="Пароль (от 8 символов)" />
+          <p id="auth-modal-feedback" class="setting-desc"></p>
+          <div class="backup-actions">
+            <button id="btn-email-login" class="btn-secondary" type="button">Войти</button>
+            <button id="btn-email-register" class="btn-ghost-sm" type="button">Создать аккаунт</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ПОДПИСКИ (PAYWALL) -->
+    <div id="modal-paywall" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">ТВОЙ РИТМ PRO</h3>
+          <button class="modal-close" data-close-modal="modal-paywall" type="button">✕</button>
+        </div>
+        <p class="setting-desc mb-12">7 дней полного доступа бесплатно. После триала история, достижения и разминка остаются бесплатными навсегда.</p>
+        <div class="paywall-tariffs">
+          <div class="tariff-card">
+            <div>
+              <div class="tariff-title">Месяц PRO</div>
+              <div class="tariff-sub">Все 72 программы и 66 замен</div>
+            </div>
+            <div class="tariff-price">299 ₽<span>/мес</span></div>
+          </div>
+          <div class="tariff-card featured">
+            <div>
+              <div class="tariff-badge">Выгода 58%</div>
+              <div class="tariff-title">Год PRO</div>
+              <div class="tariff-sub">~124 ₽ в месяц</div>
+            </div>
+            <div class="tariff-price">1 490 ₽<span>/год</span></div>
+          </div>
+          <div class="tariff-card">
+            <div>
+              <div class="tariff-badge">Акция запуска</div>
+              <div class="tariff-title">Навсегда</div>
+              <div class="tariff-sub">Разовый платёж</div>
+            </div>
+            <div class="tariff-price">2 490 ₽<span></span></div>
+          </div>
+        </div>
+        <p id="paywall-status-note" class="muted-hint mt-14" style="text-align:center;">
+          Оплата подключается через RuStore Pay SDK на этапе публикации в RuStore.
+        </p>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ЮРИДИЧЕСКИХ ДОКУМЕНТОВ (152-ФЗ / RuStore) -->
+    <div id="modal-legal-info" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-legal-title" class="modal-title">Документ</h3>
+          <button class="modal-close" data-close-modal="modal-legal-info" type="button">✕</button>
+        </div>
+        <p id="modal-legal-body" class="modal-block-text" style="line-height:1.55;"></p>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ АККАУНТА -->
+    <div id="modal-delete-account" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">Удалить аккаунт и данные?</h3>
+          <button class="modal-close" data-close-modal="modal-delete-account" type="button">✕</button>
+        </div>
+        <p class="modal-block-text mb-12">
+          Все ваши тренировки, замеры, достижения и профиль будут безвозвратно удалены с сервера в РФ и с этого устройства. Отменить действие нельзя.
+        </p>
+        <div class="backup-actions">
+          <button class="btn-secondary" data-close-modal="modal-delete-account" type="button">Отмена</button>
+          <button id="btn-confirm-delete-account" class="btn-danger-solid" type="button">Удалить навсегда</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <script>
-  (function () {
-    const params = new URLSearchParams(window.location.search);
-    const p = params.get('p');
-    const safeName = p && /^[a-z0-9_-]+$/i.test(p) ? p.toLowerCase() : null;
-    const src = safeName ? `profiles/${safeName}.js` : 'js/active-profile.js';
-    document.write(`<script src="${src}"><\/script>`);
-  })();
-</script>
-  <script src="js/cloud.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/exercises-svg.js"></script>
   <script src="js/app.js"></script>
   <script>

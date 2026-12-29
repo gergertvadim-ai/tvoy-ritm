@@ -125,7 +125,13 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
   // Полный экспорт данных пользователя (152-ФЗ)
   app.get('/account/export', { preHandler: [requireAuth] }, async (req, reply) => {
     const userId = req.authUser!.id;
-    const [profileRes, workoutsRes, measuresRes, subRes] = await Promise.all([
+    const [userRes, profileRes, workoutsRes, measuresRes, subRes] = await Promise.all([
+      pool.query(
+        `SELECT email, role, privacy_accepted_at, terms_accepted_at,
+                medical_disclaimer_accepted_at, legal_doc_version, created_at
+         FROM users WHERE id = $1`,
+        [userId]
+      ),
       pool.query('SELECT * FROM user_profiles WHERE user_id = $1', [userId]),
       pool.query('SELECT * FROM workouts WHERE user_id = $1 ORDER BY performed_date DESC', [userId]),
       pool.query('SELECT * FROM measurements WHERE user_id = $1 ORDER BY measured_date DESC', [userId]),
@@ -134,6 +140,7 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
 
     return reply.send({
       exportedAt: new Date().toISOString(),
+      account: userRes.rows[0] || null,
       profile: profileRes.rows[0] || null,
       subscription: subRes.rows[0] || null,
       workouts: workoutsRes.rows,

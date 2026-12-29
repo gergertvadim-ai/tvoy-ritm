@@ -550,7 +550,12 @@ export async function registerWorkoutRoutes(app: FastifyInstance): Promise<void>
 
   app.get('/workouts/:id', { preHandler: [requireAuth] }, async (req, reply) => {
     const userId = req.authUser!.id;
-    const workoutId = (req.params as { id: string }).id;
+    const rawId = (req.params as { id: string }).id;
+    const idCheck = z.string().uuid().safeParse(rawId);
+    if (!idCheck.success) {
+      return reply.code(400).send({ error: 'invalid_id', message: 'Некорректный идентификатор' });
+    }
+    const workoutId = idCheck.data;
     const wRes = await pool.query(
       'SELECT * FROM workouts WHERE id = $1 AND user_id = $2',
       [workoutId, userId]
@@ -581,7 +586,12 @@ export async function registerWorkoutRoutes(app: FastifyInstance): Promise<void>
   });
 
   app.delete('/measurements/:id', { preHandler: [requireAuth] }, async (req, reply) => {
-    const id = (req.params as { id: string }).id;
+    const rawId = (req.params as { id: string }).id;
+    const idCheck = z.string().uuid().safeParse(rawId);
+    if (!idCheck.success) {
+      return reply.code(400).send({ error: 'invalid_id', message: 'Некорректный идентификатор' });
+    }
+    const id = idCheck.data;
     const res = await pool.query(
       'DELETE FROM measurements WHERE id = $1 AND user_id = $2',
       [id, req.authUser!.id]

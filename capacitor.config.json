@@ -1,9 +1,9 @@
 {
-  "appId": "ru.vadim.tvoyritm",
+  "appId": "ru.tvoyritm.app",
   "appName": "ТВОЙ РИТМ",
   "webDir": "www",
   "bundledWebRuntime": false,
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   }
 }
