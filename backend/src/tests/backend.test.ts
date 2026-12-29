@@ -87,15 +87,17 @@ test('achievements compute early_bird hour and streaks correctly', () => {
   assert.equal(streak.value, 2);
 });
 
-test('catalog extractor loads all 99 exercises, 72 programs, and 200 finish phrases', () => {
+test('catalog extractor loads all 117 exercises, 72 programs, and 200 finish phrases', () => {
   const cat = extractCatalogFromWww();
-  assert.equal(cat.exercises.length, 99);
+  assert.equal(cat.exercises.length, 117);
   assert.equal(cat.exercises.filter((e) => e.id.startsWith('alt_')).length, 66);
   assert.equal(cat.programs.length, 72);
   assert.equal(cat.phrases.finishMale.length, 100);
   assert.equal(cat.phrases.finishFemale.length, 100);
   const rope = cat.exercises.find((e) => e.id === 'jump_rope_intervals')!;
   assert.deepEqual(rope.work_sec_by_level, { beginner: 45, experienced: 60, expert: 80 });
+  const pullup = cat.exercises.find((e) => e.id === 'pullups_standard')!;
+  assert.ok(pullup && pullup.contra_tags.includes('no_shoulders'));
 });
 
 test('protected endpoints reject unauthenticated requests with 401', async () => {

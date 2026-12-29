@@ -24,7 +24,8 @@ const onboardingSchema = z.object({
   gender: z.enum(['male', 'female']),
   level: z.enum(['beginner', 'experienced', 'expert']),
   goal: z.enum(['comeback', 'weight_loss', 'toning', 'strength']),
-  inventory: z.array(z.string().max(40)).min(1).max(12),
+  inventory: z.array(z.string().max(40)).min(1).max(16),
+  contraindications: z.array(z.string().max(40)).max(12).optional(),
   guiltyPleasure: guiltySchema.optional()
 });
 
@@ -36,7 +37,8 @@ const profilePatchSchema = z.object({
   stage: z.number().int().min(1).max(3).optional(),
   stageWorkouts: z.number().int().min(0).max(12).optional(),
   dayIndex: z.number().int().min(0).max(2).optional(),
-  inventory: z.array(z.string().max(40)).min(1).max(12).optional(),
+  inventory: z.array(z.string().max(40)).min(1).max(16).optional(),
+  contraindications: z.array(z.string().max(40)).max(12).optional(),
   guiltyPleasure: guiltySchema.optional(),
   settings: settingsSchema.optional()
 });
@@ -58,7 +60,8 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
            level = $4,
            goal = $5,
            inventory = $6::jsonb,
-           guilty_pleasure = COALESCE($7::jsonb, guilty_pleasure),
+           contraindications = $7::jsonb,
+           guilty_pleasure = COALESCE($8::jsonb, guilty_pleasure),
            onboarding_done = TRUE,
            updated_at = NOW()
        WHERE user_id = $1
@@ -70,6 +73,7 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
         d.level,
         d.goal,
         JSON.stringify(d.inventory),
+        JSON.stringify(d.contraindications || []),
         d.guiltyPleasure ? JSON.stringify(d.guiltyPleasure) : null
       ]
     );
@@ -96,10 +100,11 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
            stage_workouts = COALESCE($7, stage_workouts),
            day_index = COALESCE($8, day_index),
            inventory = COALESCE($9::jsonb, inventory),
-           guilty_pleasure = COALESCE($10::jsonb, guilty_pleasure),
+           contraindications = COALESCE($10::jsonb, contraindications),
+           guilty_pleasure = COALESCE($11::jsonb, guilty_pleasure),
            settings = CASE
-             WHEN $11::jsonb IS NULL THEN settings
-             ELSE settings || $11::jsonb
+             WHEN $12::jsonb IS NULL THEN settings
+             ELSE settings || $12::jsonb
            END,
            updated_at = NOW()
        WHERE user_id = $1
@@ -114,6 +119,7 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
         d.stageWorkouts ?? null,
         d.dayIndex ?? null,
         d.inventory ? JSON.stringify(d.inventory) : null,
+        d.contraindications ? JSON.stringify(d.contraindications) : null,
         d.guiltyPleasure ? JSON.stringify(d.guiltyPleasure) : null,
         d.settings ? JSON.stringify(d.settings) : null
       ]

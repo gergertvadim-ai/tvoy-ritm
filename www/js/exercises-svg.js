@@ -6,8 +6,23 @@
     band: 'Фитнес-резинка',
     ankle_weights_1: 'Утяжелители 1 кг',
     pullup_bar: 'Турник',
+    kettlebell: 'Гиря',
+    bench_chair: 'Стул / скамья / диван',
+    long_band: 'Длинная резинка-петля',
+    ab_wheel: 'Ролик для пресса',
+    fitball: 'Фитбол',
     bodyweight: 'Без инвентаря'
   };
+
+  const CONTRAINDICATIONS = [
+    { id: 'none', label: 'Ограничений нет' },
+    { id: 'no_back_pain', label: 'Бережно к спине / пояснице' },
+    { id: 'no_knees', label: 'Бережно к коленям' },
+    { id: 'no_cardio_jumps', label: 'Без прыжков и высокого пульса' },
+    { id: 'no_wrists', label: 'Бережно к запястьям' },
+    { id: 'no_shoulders', label: 'Бережно к плечам' },
+    { id: 'no_neck', label: 'Бережно к шее' }
+  ];
 
   const LEVEL_CONFIGS = {
     beginner: {
@@ -1680,17 +1695,27 @@
     return listToShow.map((g) => GEAR_LABELS[g] || g).join(' или ');
   }
 
+  function isExerciseAllowedByContra(ex, contraSet) {
+    if (!ex || !contraSet || contraSet.size === 0) return true;
+    const tags = Array.isArray(ex.contraTags) ? ex.contraTags : [];
+    return !tags.some((t) => contraSet.has(t));
+  }
+
   function buildWorkoutForGoal({
     goalId = 'toning',
     stage = 1,
     level = 'experienced',
     dayIndex = 0,
     inventory = [],
+    contraindications = [],
     gender = 'male'
   }) {
     const goal = GOALS[goalId] || GOALS.toning;
     const lvlCfg = LEVEL_CONFIGS[level] || LEVEL_CONFIGS.experienced;
     const invSet = new Set(Array.isArray(inventory) ? inventory : []);
+    const contraSet = new Set(
+      (Array.isArray(contraindications) ? contraindications : []).filter((x) => x && x !== 'none')
+    );
     const normalizedGender = gender === 'female' ? 'female' : 'male';
     const normalizedStage = [1, 2, 3].includes(Number(stage)) ? Number(stage) : 1;
     const normalizedDay = ((Number(dayIndex) || 0) % 3 + 3) % 3;
@@ -1700,21 +1725,53 @@
     const stageDays = goalMatrix[normalizedStage] || goalMatrix[1];
     const dayPlan = stageDays[normalizedDay] || stageDays[0];
 
-    const fallbackPool = normalizedGender === 'male'
-      ? ['pushups', 'diamond_pushups', 'pike_pushups', 'towel_isometric_curl', 'chair_tricep_dips', 'neck_isometric_holds', 'neck_flexion_extension_lying', 'superman_back', 'bodyweight_squat', 'plank_ankle_taps']
-      : ['glute_bridge', 'sumo_squat_glutes', 'reverse_lunges_bw', 'superman_back', 'chair_tricep_dips', 'pushups', 'plank_ankle_taps', 'bicycle_crunches', 'jumping_jacks'];
+    // Приоритетно добавляем безопасные упражнения под новый инвентарь пользователя
+    const newGearOrder = Object.keys(NEW_GEAR_EXERCISES).filter((id) => {
+      const ex = EXERCISES[id];
+      const gear = (ex && ex.gear) || [];
+      return gear.some((g) => invSet.has(g)) && isExerciseAllowedByContra(ex, contraSet);
+    });
+    // Смещаем стартовую точку по дню, чтобы новый инвентарь распределялся по дням 1-3
+    const rotatedGearIds =
+      newGearOrder.length > 0
+        ? newGearOrder.slice(normalizedDay % newGearOrder.length).concat(newGearOrder.slice(0, normalizedDay % newGearOrder.length)).slice(0, 2)
+        : [];
 
-    const candidateIds = [...dayPlan.ids, ...fallbackPool];
+    const safeBasePool = [
+      'glute_bridge', 'alt_dead_bug', 'alt_bird_dog', 'superman_back', 'alt_clamshell',
+      'alt_frog_pump', 'alt_heel_touches', 'alt_reverse_snow_angel', 'alt_ytw_raises',
+      'alt_chin_tucks', 'alt_wall_sit_hold', 'alt_side_plank', 'band_row', 'floor_press',
+      'bicep_curls', 'hammer_curls', 'towel_isometric_curl'
+    ];
+
+    const fallbackPool = normalizedGender === 'male'
+      ? ['pushups', 'diamond_pushups', 'pike_pushups', 'towel_isometric_curl', 'chair_tricep_dips', 'neck_isometric_holds', 'neck_flexion_extension_lying', 'superman_back', 'bodyweight_squat', 'plank_ankle_taps', ...safeBasePool]
+      : ['glute_bridge', 'sumo_squat_glutes', 'reverse_lunges_bw', 'superman_back', 'chair_tricep_dips', 'pushups', 'plank_ankle_taps', 'bicycle_crunches', 'jumping_jacks', ...safeBasePool];
+
+    const candidateIds = [...rotatedGearIds, ...dayPlan.ids, ...fallbackPool];
     const picked = [];
     const seen = new Set();
 
     for (const id of candidateIds) {
       const resolved = resolveExercise(id, invSet, seen);
-      if (!seen.has(resolved.id)) {
-        seen.add(resolved.id);
-        picked.push(resolved);
-      }
+      if (!resolved || seen.has(resolved.id)) continue;
+      if (!isExerciseAllowedByContra(resolved, contraSet)) continue;
+      seen.add(resolved.id);
+      picked.push(resolved);
       if (picked.length >= goal.exerciseCount) break;
+    }
+
+    // Если из-за строгих ограничений осталось меньше упражнений — добираем любым безопасным
+    if (picked.length < goal.exerciseCount) {
+      for (const ex of Object.values(EXERCISES)) {
+        if (seen.has(ex.id)) continue;
+        const gear = ex.gear || ['bodyweight'];
+        const hasGear = gear.includes('bodyweight') || gear.some((g) => invSet.has(g));
+        if (!hasGear || !isExerciseAllowedByContra(ex, contraSet)) continue;
+        seen.add(ex.id);
+        picked.push(ex);
+        if (picked.length >= goal.exerciseCount) break;
+      }
     }
 
     const setsPerExercise = Math.max(2, lvlCfg.sets + (goal.setsDelta || 0) + (normalizedStage >= 3 ? 1 : 0));
@@ -1812,6 +1869,559 @@
 
     return 'Нагрузка: рабочий темп без потери техники';
   }
+
+  // Хелперы для компактной и точной отрисовки 3-фазных SVG-схем (цвета строго через CSS-переменные)
+  const _B = 'var(--text-primary)';
+  const _L = 'var(--accent-lime)';
+  const _C = 'var(--accent-coral)';
+  const _M = 'var(--text-muted)';
+
+  const svgHead = (cx, cy, c = _B, r = 10) =>
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="3.2"/>`;
+  const svgSeg = (x1, y1, x2, y2, c = _B, w = 3.8) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const svgPoly = (pts, c = _B, w = 3.8) =>
+    `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const svgDb = (cx, cy, w = 14, h = 7) =>
+    `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="2.5" fill="${_C}"/>`;
+  const svgBox = (x, y, w, h) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="rgba(255,255,255,0.08)" stroke="${_M}" stroke-width="2"/>`;
+  const svgWall = (x, y1 = 16, y2 = 132) =>
+    `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${_M}" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>`;
+  const svgBand = (x1, y1, x2, y2) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${_C}" stroke-width="2.6" stroke-dasharray="5 3" stroke-linecap="round"/>`;
+  const svgArr = (x1, y1, x2, y2, c = _C) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="2.8" fill="${c}"/>`;
+  const altPh = (c1, s1, c2, s2, c3, s3) => [
+    { caption: c1, svg: makeStickSvg(s1) },
+    { caption: c2, svg: makeStickSvg(s2) },
+    { caption: c3, svg: makeStickSvg(s3) }
+  ];
+
+  // Новые 18 упражнений под расширенный домашний инвентарь (по 3 на каждый предмет)
+  const NEW_GEAR_EXERCISES = {
+    // === ТУРНИК (pullup_bar) ===
+    pullups_standard: {
+      id: 'pullups_standard',
+      name: 'Подтягивания широким / средним хватом',
+      gear: ['pullup_bar'],
+      fallback: 'band_row',
+      genderFocus: 'all',
+      muscles: ['Широчайшие', 'Середина спины', 'Бицепс', 'Кор'],
+      tips: 'Тяни грудь к перекладине, своди лопатки, внизу не бросай корпус рывком.',
+      kcalPerSet: 10.6,
+      alternatives: ['pullups_chinup', 'long_band_row', 'band_row'],
+      phases: [
+        {
+          caption: '1. Вис на турнике: хват чуть шире плеч, корпус ровный, плечи собраны.',
+          svg: makeStickSvg(svgSeg(74, 20, 186, 20, _M, 4.5) + svgHead(130, 56) + svgSeg(130, 66, 130, 96) + svgSeg(130, 96, 124, 126) + svgSeg(130, 96, 136, 126) + svgSeg(124, 66, 102, 22, _L) + svgSeg(136, 66, 158, 22, _L))
+        },
+        {
+          caption: '2. Подъём вверх: веди локти к рёбрам до уровня подбородка над перекладиной.',
+          svg: makeStickSvg(svgSeg(74, 20, 186, 20, _M, 4.5) + svgHead(130, 26, _L) + svgSeg(130, 36, 130, 74, _L, 4.2) + svgSeg(130, 74, 124, 106) + svgSeg(130, 74, 136, 106) + svgPoly('124,42 104,48 102,22', _L, 4) + svgPoly('136,42 156,48 158,22', _L, 4) + svgArr(176, 68, 176, 30, _C))
+        },
+        {
+          caption: '3. Плавное опускание в полный контроль без раскачки.',
+          svg: makeStickSvg(svgSeg(74, 20, 186, 20, _M, 4.5) + svgHead(130, 44, _C) + svgSeg(130, 54, 130, 88) + svgSeg(130, 88, 124, 118) + svgSeg(130, 88, 136, 118) + svgPoly('124,56 106,40 102,22', _C) + svgPoly('136,56 154,40 158,22', _C) + svgArr(176, 30, 176, 66, _L))
+        }
+      ]
+    },
+    pullups_chinup: {
+      id: 'pullups_chinup',
+      name: 'Подтягивания обратным хватом (акцент на бицепс)',
+      gear: ['pullup_bar'],
+      fallback: 'bicep_curls',
+      genderFocus: 'all',
+      muscles: ['Бицепс', 'Широчайшие', 'Предплечья'],
+      tips: 'Ладони к себе на ширине плеч, прожимай бицепс в верхней точке.',
+      kcalPerSet: 10.2,
+      alternatives: ['pullups_standard', 'bicep_curls', 'towel_isometric_curl'],
+      phases: [
+        {
+          caption: '1. Вис обратным хватом на ширине плеч, корпус подтянут.',
+          svg: makeStickSvg(svgSeg(78, 20, 182, 20, _M, 4.5) + svgHead(130, 56) + svgSeg(130, 66, 130, 96) + svgSeg(130, 96, 126, 126) + svgSeg(130, 96, 134, 126) + svgSeg(126, 66, 116, 22, _L) + svgSeg(134, 66, 144, 22, _L))
+        },
+        {
+          caption: '2. Подтянись вверх, удерживая локти близко к корпусу.',
+          svg: makeStickSvg(svgSeg(78, 20, 182, 20, _M, 4.5) + svgHead(130, 24, _L) + svgSeg(130, 34, 130, 74, _L, 4.2) + svgSeg(130, 74, 126, 106) + svgSeg(130, 74, 134, 106) + svgPoly('126,42 114,52 116,22', _L, 4) + svgPoly('134,42 146,52 144,22', _L, 4) + svgArr(172, 66, 172, 28, _C))
+        },
+        {
+          caption: '3. Медленно вернись в исходный вис, полностью контролируя движение.',
+          svg: makeStickSvg(svgSeg(78, 20, 182, 20, _M, 4.5) + svgHead(130, 42, _C) + svgSeg(130, 52, 130, 86) + svgSeg(130, 86, 126, 116) + svgSeg(130, 86, 134, 116) + svgPoly('126,56 116,42 116,22', _C) + svgPoly('134,56 144,42 144,22', _C))
+        }
+      ]
+    },
+    hanging_leg_raises: {
+      id: 'hanging_leg_raises',
+      name: 'Подъём коленей / ног в висе на турнике',
+      gear: ['pullup_bar'],
+      fallback: 'alt_dead_bug',
+      genderFocus: 'all',
+      muscles: ['Нижний пресс', 'Кор', 'Предплечья'],
+      tips: 'Не раскачивайся: подкручивай таз вверх на выдохе и плавно опускай ноги.',
+      kcalPerSet: 8.6,
+      alternatives: ['bicycle_crunches', 'alt_dead_bug', 'fitball_crunch'],
+      phases: [
+        {
+          caption: '1. Ровный вис на перекладине без раскачки.',
+          svg: makeStickSvg(svgSeg(82, 18, 178, 18, _M, 4.5) + svgHead(130, 52) + svgSeg(130, 62, 130, 92) + svgSeg(130, 92, 128, 128) + svgSeg(126, 62, 116, 20, _L) + svgSeg(134, 62, 144, 20, _L))
+        },
+        {
+          caption: '2. Подтяни колени (или прямые ноги) вверх, подкручивая таз к груди.',
+          svg: makeStickSvg(svgSeg(82, 18, 178, 18, _M, 4.5) + svgHead(124, 52, _L) + svgSeg(124, 62, 124, 92, _L, 4.2) + svgPoly('124,92 158,74 166,94', _L, 4.2) + svgSeg(120, 62, 116, 20) + svgSeg(128, 62, 144, 20) + svgArr(152, 118, 162, 82, _C))
+        },
+        {
+          caption: '3. Пауза 1 сек наверху и подконтрольное опускание вниз.',
+          svg: makeStickSvg(svgSeg(82, 18, 178, 18, _M, 4.5) + svgHead(126, 52) + svgSeg(126, 62, 126, 92) + svgPoly('126,92 146,106 146,126', _C) + svgSeg(122, 62, 116, 20) + svgSeg(130, 62, 144, 20) + svgArr(162, 82, 152, 118, _L))
+        }
+      ]
+    },
+
+    // === ГИРЯ (kettlebell) ===
+    kb_swing: {
+      id: 'kb_swing',
+      name: 'Махи гирей (свинг)',
+      gear: ['kettlebell'],
+      fallback: 'romanian_deadlift',
+      genderFocus: 'all',
+      muscles: ['Ягодичные', 'Задняя поверхность бедра', 'Спина', 'Кардио'],
+      tips: 'Толкай гирю мощным движением таза вперёд, спина всегда прямая, руки — как верёвки.',
+      isTimed: true,
+      workSecByLevel: { beginner: 30, experienced: 40, expert: 50 },
+      kcalPerMin: 11.4,
+      alternatives: ['romanian_deadlift', 'jumping_jacks', 'kb_goblet_squat'],
+      phases: [
+        {
+          caption: '1. Наклон таза назад, спина прямая, гиря уходит между бёдер.',
+          svg: makeStickSvg(svgHead(154, 54) + svgSeg(146, 62, 108, 82, _B, 4.2) + svgPoly('108,82 118,108 118,130') + svgSeg(142, 66, 114, 102, _L) + `<circle cx="110" cy="108" r="8" fill="${_C}"/>`)
+        },
+        {
+          caption: '2. Мощный толчок тазом вперёд — гиря вылетает на уровень груди.',
+          svg: makeStickSvg(svgHead(124, 32, _L) + svgSeg(124, 42, 124, 84, _L, 4.2) + svgSeg(124, 84, 118, 130) + svgSeg(124, 84, 130, 130) + svgSeg(124, 52, 174, 56, _L, 4) + `<circle cx="182" cy="56" r="8" fill="${_C}"/>` + svgArr(134, 98, 172, 62, _C))
+        },
+        {
+          caption: '3. Свободный спуск гири и мягкий приём тазом назад в следующий повтор.',
+          svg: makeStickSvg(svgHead(142, 46, _C) + svgSeg(136, 56, 112, 82) + svgPoly('112,82 118,108 118,130') + svgSeg(134, 62, 146, 94, _C) + `<circle cx="148" cy="100" r="8" fill="${_C}"/>` + svgArr(176, 62, 142, 98, _L))
+        }
+      ]
+    },
+    kb_goblet_squat: {
+      id: 'kb_goblet_squat',
+      name: 'Гоблет-приседания с гирей у груди',
+      gear: ['kettlebell'],
+      fallback: 'goblet_squat',
+      genderFocus: 'all',
+      muscles: ['Квадрицепсы', 'Ягодичные', 'Кор'],
+      tips: 'Держи гирю за рога у груди, локти вниз, пятки прижаты к полу.',
+      kcalPerSet: 11.4,
+      alternatives: ['goblet_squat', 'bodyweight_squat', 'bench_split_squat'],
+      phases: [
+        {
+          caption: '1. Стопы чуть шире плеч, гиря плотно прижата к груди.',
+          svg: makeStickSvg(svgHead(130, 32) + svgSeg(130, 42, 130, 84) + svgPoly('130,84 116,108 114,130') + svgPoly('130,84 144,108 146,130') + `<circle cx="130" cy="60" r="8.5" fill="${_C}"/>`)
+        },
+        {
+          caption: '2. Опускайся в глубокий ровный присед, колени по линии носков.',
+          svg: makeStickSvg(svgHead(122, 58, _L) + svgSeg(122, 68, 108, 102, _L, 4.2) + svgPoly('108,102 142,102 146,130', _L, 4) + `<circle cx="128" cy="82" r="8.5" fill="${_C}"/>` + svgArr(162, 52, 162, 86, _C))
+        },
+        {
+          caption: '3. Толчок пятками вверх до полного выпрямления корпуса.',
+          svg: makeStickSvg(svgHead(130, 30, _L) + svgSeg(130, 40, 130, 82, _L, 4.2) + svgPoly('130,82 116,108 114,130', _L) + svgPoly('130,82 144,108 146,130', _L) + `<circle cx="130" cy="58" r="8.5" fill="${_C}"/>`)
+        }
+      ]
+    },
+    kb_row: {
+      id: 'kb_row',
+      name: 'Тяга гири в наклоне к поясу',
+      gear: ['kettlebell'],
+      fallback: 'bent_over_row',
+      genderFocus: 'all',
+      muscles: ['Широчайшие', 'Середина спины', 'Бицепс'],
+      tips: 'Корпус жёстко зафиксирован в наклоне, тяни локоть вдоль тела к тазу.',
+      kcalPerSet: 9.8,
+      alternatives: ['bent_over_row', 'alt_single_arm_row', 'long_band_row'],
+      phases: [
+        {
+          caption: '1. Наклон корпуса с прямой спиной, гиря на вытянутой руке внизу.',
+          svg: makeStickSvg(svgHead(162, 48) + svgSeg(152, 56, 106, 78, _B, 4) + svgPoly('106,78 114,106 116,130') + svgSeg(146, 60, 146, 102) + `<circle cx="146" cy="110" r="8" fill="${_C}"/>`)
+        },
+        {
+          caption: '2. Потяни гирю к поясу, сводя лопатку к позвоночнику.',
+          svg: makeStickSvg(svgHead(162, 48, _L) + svgSeg(152, 56, 106, 78, _L, 4.2) + svgPoly('106,78 114,106 116,130') + svgPoly('146,60 124,56 126,82', _L, 4) + `<circle cx="126" cy="88" r="8" fill="${_C}"/>` + svgArr(148, 104, 130, 82, _C))
+        },
+        {
+          caption: '3. Пауза 1 сек наверху и плавное опускание вниз.',
+          svg: makeStickSvg(svgHead(162, 48) + svgSeg(152, 56, 106, 78) + svgPoly('106,78 114,106 116,130') + svgSeg(146, 60, 142, 98, _C) + `<circle cx="142" cy="106" r="8" fill="${_C}"/>`)
+        }
+      ]
+    },
+
+    // === СТУЛ / СКАМЬЯ / ДИВАН (bench_chair) ===
+    bench_pushups: {
+      id: 'bench_pushups',
+      name: 'Отжимания от скамьи / стула',
+      gear: ['bench_chair'],
+      fallback: 'pushups',
+      genderFocus: 'all',
+      muscles: ['Грудные', 'Трицепсы', 'Передние дельты', 'Кор'],
+      tips: 'Ладони на устойчивой опоре, тело в одну линию, опускай грудь к краю.',
+      kcalPerSet: 8.2,
+      alternatives: ['pushups', 'alt_incline_pushups', 'floor_press'],
+      phases: [
+        {
+          caption: '1. Упор руками в край устойчивого стула или дивана.',
+          svg: makeStickSvg(svgBox(156, 82, 42, 50) + svgHead(154, 46) + svgSeg(146, 56, 86, 128, _B, 4) + svgSeg(144, 60, 162, 82))
+        },
+        {
+          caption: '2. Опускайся грудью к опоре, локти под углом ~45°.',
+          svg: makeStickSvg(svgBox(156, 82, 42, 50) + svgHead(168, 62, _L) + svgSeg(156, 72, 86, 128, _L, 4.2) + svgPoly('154,72 142,84 162,82', _L) + svgArr(144, 52, 158, 66, _C))
+        },
+        {
+          caption: '3. Мощно выжми себя вверх до прямых рук.',
+          svg: makeStickSvg(svgBox(156, 82, 42, 50) + svgHead(152, 44, _L) + svgSeg(144, 54, 86, 128, _L, 4.2) + svgSeg(142, 58, 162, 82, _L))
+        }
+      ]
+    },
+    bench_step_up: {
+      id: 'bench_step_up',
+      name: 'Зашагивания на стул / скамью на ягодицы',
+      gear: ['bench_chair'],
+      fallback: 'bodyweight_squat',
+      genderFocus: 'all',
+      muscles: ['Ягодичные', 'Квадрицепсы', 'Баланс'],
+      tips: 'Вставай за счёт пятки опорной ноги на стуле, не отталкивайся задней.',
+      kcalPerSet: 10.6,
+      alternatives: ['alt_step_up_chair', 'lunges_dumbbells', 'glute_bridge'],
+      phases: [
+        {
+          caption: '1. Одна стопа полностью стоит на устойчивом стуле.',
+          svg: makeStickSvg(svgBox(142, 92, 54, 40) + svgHead(104, 34) + svgSeg(104, 44, 108, 84) + svgPoly('108,84 134,86 156,92', _L) + svgPoly('108,84 100,108 98,130'))
+        },
+        {
+          caption: '2. Подними корпус вверх силой опорной ноги.',
+          svg: makeStickSvg(svgBox(142, 92, 54, 40) + svgHead(162, 18, _L) + svgSeg(162, 28, 162, 62, _L, 4.2) + svgSeg(162, 62, 162, 92, _L, 4.2) + svgPoly('162,62 138,78 130,94') + svgArr(122, 60, 148, 30, _C))
+        },
+        {
+          caption: '3. Плавно спустись на пол и повтори.',
+          svg: makeStickSvg(svgBox(142, 92, 54, 40) + svgHead(116, 32) + svgSeg(116, 42, 118, 82) + svgPoly('118,82 140,86 156,92') + svgPoly('118,82 104,108 100,130', _L))
+        }
+      ]
+    },
+    bench_split_squat: {
+      id: 'bench_split_squat',
+      name: 'Болгарский выпад с ногой на стуле',
+      gear: ['bench_chair'],
+      fallback: 'reverse_lunges_bw',
+      genderFocus: 'all',
+      muscles: ['Квадрицепсы', 'Ягодичные', 'Баланс'],
+      tips: 'Передняя стопа достаточно далеко впереди, опускайся плавно вниз.',
+      kcalPerSet: 11.6,
+      alternatives: ['alt_bulgarian_split_squat', 'reverse_lunges_bw', 'glute_bridge'],
+      phases: [
+        {
+          caption: '1. Задняя стопа на краю стула/дивана, корпус ровный.',
+          svg: makeStickSvg(svgBox(54, 94, 38, 38) + svgHead(142, 34) + svgSeg(142, 44, 138, 82) + svgPoly('138,82 104,96 76,94') + svgPoly('138,82 150,106 154,130'))
+        },
+        {
+          caption: '2. Опускайся вниз до угла 90° в переднем колене.',
+          svg: makeStickSvg(svgBox(54, 94, 38, 38) + svgHead(140, 56, _L) + svgSeg(140, 66, 134, 102, _L, 4.2) + svgPoly('134,102 108,118 76,94', _L) + svgPoly('134,102 162,102 162,130', _L, 4) + svgArr(176, 56, 176, 94, _C))
+        },
+        {
+          caption: '3. Толчок передней пяткой вверх в исходную стойку.',
+          svg: makeStickSvg(svgBox(54, 94, 38, 38) + svgHead(142, 30, _L) + svgSeg(142, 40, 138, 80, _L, 4.2) + svgPoly('138,80 104,96 76,94') + svgPoly('138,80 150,106 154,130', _L))
+        }
+      ]
+    },
+
+    // === ДЛИННАЯ РЕЗИНКА-ПЕТЛЯ (long_band) ===
+    long_band_row: {
+      id: 'long_band_row',
+      name: 'Тяга длинной резинки-петли к поясу',
+      gear: ['long_band'],
+      fallback: 'band_row',
+      genderFocus: 'all',
+      muscles: ['Широчайшие', 'Середина спины', 'Задние дельты'],
+      tips: 'Зафиксируй резинку за стопы сидя или за опору, тяни локти вдоль корпуса.',
+      kcalPerSet: 7.8,
+      alternatives: ['band_row', 'alt_band_pull_apart', 'bent_over_row'],
+      phases: [
+        {
+          caption: '1. Сидя с прямой спиной, резинка закинута за стопы, руки впереди.',
+          svg: makeStickSvg(svgHead(92, 54) + svgSeg(92, 64, 92, 114, _B, 4) + svgSeg(92, 114, 176, 124, _B, 4) + svgSeg(92, 74, 136, 96, _L) + svgBand(136, 96, 176, 120))
+        },
+        {
+          caption: '2. Потяни локти назад к поясу, сводя лопатки с паузой 1 сек.',
+          svg: makeStickSvg(svgHead(92, 54, _L) + svgSeg(92, 64, 92, 114, _L, 4.2) + svgSeg(92, 114, 176, 124, _B, 4) + svgPoly('92,74 72,96 96,98', _L, 4) + svgBand(96, 98, 176, 120) + svgArr(134, 88, 92, 88, _C))
+        },
+        {
+          caption: '3. Плавно верни руки вперёд, не округляя спину.',
+          svg: makeStickSvg(svgHead(92, 54) + svgSeg(92, 64, 92, 114) + svgSeg(92, 114, 176, 124) + svgSeg(92, 74, 128, 94, _C) + svgBand(128, 94, 176, 120))
+        }
+      ]
+    },
+    long_band_chest_press: {
+      id: 'long_band_chest_press',
+      name: 'Жим длинной резинки от груди стоя',
+      gear: ['long_band'],
+      fallback: 'pushups',
+      genderFocus: 'all',
+      muscles: ['Грудные', 'Трицепсы', 'Передние дельты'],
+      tips: 'Пропусти резинку за спиной на уровне лопаток, выжми руки вперёд без прогиба.',
+      kcalPerSet: 7.6,
+      alternatives: ['alt_band_chest_fly', 'floor_press', 'pushups'],
+      phases: [
+        {
+          caption: '1. Резинка за спиной, кисти у груди, устойчивая стойка.',
+          svg: makeStickSvg(svgHead(124, 32) + svgSeg(124, 42, 124, 84) + svgPoly('124,84 114,108 112,130') + svgPoly('124,84 138,108 140,130') + svgBand(116, 54, 146, 58) + svgPoly('124,52 114,62 146,58', _L))
+        },
+        {
+          caption: '2. Мощно выжми обе руки вперёд на уровне груди.',
+          svg: makeStickSvg(svgHead(124, 32, _L) + svgSeg(124, 42, 124, 84, _L) + svgPoly('124,84 114,108 112,130') + svgPoly('124,84 138,108 140,130') + svgSeg(124, 54, 182, 54, _L, 4.2) + svgBand(116, 54, 182, 54) + svgArr(144, 42, 180, 42, _C))
+        },
+        {
+          caption: '3. Медленно верни кисти к груди, сохраняя натяжение.',
+          svg: makeStickSvg(svgHead(124, 32) + svgSeg(124, 42, 124, 84) + svgPoly('124,84 114,108 112,130') + svgPoly('124,84 138,108 140,130') + svgBand(116, 54, 148, 58) + svgArr(180, 68, 144, 68, _L))
+        }
+      ]
+    },
+    long_band_deadlift: {
+      id: 'long_band_deadlift',
+      name: 'Становая тяга с длинной резинкой-петлёй',
+      gear: ['long_band'],
+      fallback: 'romanian_deadlift',
+      genderFocus: 'all',
+      muscles: ['Задняя поверхность бедра', 'Ягодичные', 'Спина'],
+      tips: 'Встань на петлю двумя стопами, отводи таз назад с ровной спиной.',
+      kcalPerSet: 9.4,
+      alternatives: ['romanian_deadlift', 'alt_good_morning', 'glute_bridge'],
+      phases: [
+        {
+          caption: '1. Стопы на резинке, наклон с прямой спиной, хват за края петли.',
+          svg: makeStickSvg(svgHead(154, 54) + svgSeg(146, 62, 108, 82, _B, 4) + svgPoly('108,82 118,108 118,130') + svgSeg(142, 66, 138, 108) + svgBand(118, 130, 138, 108))
+        },
+        {
+          caption: '2. Выпрямись вверх через пятки и ягодицы, преодолевая натяжение.',
+          svg: makeStickSvg(svgHead(126, 30, _L) + svgSeg(126, 40, 126, 84, _L, 4.2) + svgSeg(126, 84, 122, 130) + svgSeg(126, 52, 132, 86, _L) + svgBand(122, 130, 132, 86) + svgArr(162, 74, 140, 40, _C))
+        },
+        {
+          caption: '3. Плавно отведи таз назад в следующий повтор.',
+          svg: makeStickSvg(svgHead(148, 50, _C) + svgSeg(140, 58, 108, 82) + svgPoly('108,82 118,108 118,130') + svgBand(118, 130, 136, 104))
+        }
+      ]
+    },
+
+    // === РОЛИК ДЛЯ ПРЕССА (ab_wheel) ===
+    ab_wheel_rollout_knees: {
+      id: 'ab_wheel_rollout_knees',
+      name: 'Выкатывания с роликом для пресса (с колен)',
+      gear: ['ab_wheel'],
+      fallback: 'plank_ankle_taps',
+      genderFocus: 'all',
+      muscles: ['Прямая мышца живота', 'Кор', 'Плечи', 'Широчайшие'],
+      tips: 'Подкрути таз и не прогибай поясницу! Выкатывайся только на комфортную глубину.',
+      kcalPerSet: 8.8,
+      alternatives: ['ab_wheel_short_hold', 'alt_dead_bug', 'plank_ankle_taps'],
+      phases: [
+        {
+          caption: '1. Стойка на коленях, руки держат ролик строго под плечами.',
+          svg: makeStickSvg(svgHead(136, 56) + svgSeg(128, 66, 98, 104, _B, 4) + svgSeg(98, 104, 76, 128) + svgSeg(126, 70, 138, 118, _L) + `<circle cx="138" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>`)
+        },
+        {
+          caption: '2. Плавно выкати ролик вперёд, держа пресс жёстким без прогиба в пояснице.',
+          svg: makeStickSvg(svgHead(168, 86, _L) + svgSeg(158, 92, 96, 112, _L, 4.2) + svgSeg(96, 112, 74, 128) + svgSeg(154, 94, 198, 118, _L, 4) + `<circle cx="202" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>` + svgArr(144, 114, 194, 114, _C))
+        },
+        {
+          caption: '3. Силой пресса подтяни ролик обратно к коленям.',
+          svg: makeStickSvg(svgHead(140, 62, _C) + svgSeg(132, 72, 98, 106) + svgSeg(98, 106, 76, 128) + svgSeg(130, 74, 148, 118, _C) + `<circle cx="148" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>` + svgArr(192, 110, 150, 110, _L))
+        }
+      ]
+    },
+    ab_wheel_short_hold: {
+      id: 'ab_wheel_short_hold',
+      name: 'Короткие прокаты с роликом и паузой 2 сек',
+      gear: ['ab_wheel'],
+      fallback: 'alt_dead_bug',
+      genderFocus: 'all',
+      muscles: ['Пресс', 'Кор', 'Стабилизаторы'],
+      tips: 'Меньше амплитуда, больше контроля — задержись на 2 сек в напряжении.',
+      kcalPerSet: 8.0,
+      alternatives: ['ab_wheel_rollout_knees', 'alt_dead_bug', 'fitball_plank'],
+      phases: [
+        {
+          caption: '1. Исходное положение на коленях, ролик рядом.',
+          svg: makeStickSvg(svgHead(132, 58) + svgSeg(124, 68, 96, 104) + svgSeg(96, 104, 76, 128) + svgSeg(122, 72, 134, 118) + `<circle cx="134" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>`)
+        },
+        {
+          caption: '2. Выкатись на половину длины и замри на 2 секунды.',
+          svg: makeStickSvg(svgHead(154, 74, _L) + svgSeg(146, 82, 96, 110, _L, 4.2) + svgSeg(96, 110, 76, 128) + svgSeg(142, 84, 172, 118, _L, 4) + `<circle cx="174" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>`)
+        },
+        {
+          caption: '3. Мягко вернись обратно, удерживая таз подкрученным.',
+          svg: makeStickSvg(svgHead(136, 60, _C) + svgSeg(128, 70, 96, 106) + svgSeg(96, 106, 76, 128) + svgSeg(126, 74, 140, 118, _C) + `<circle cx="140" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>`)
+        }
+      ]
+    },
+    ab_wheel_diagonal: {
+      id: 'ab_wheel_diagonal',
+      name: 'Диагональные выкатывания с роликом (на косые)',
+      gear: ['ab_wheel'],
+      fallback: 'bicycle_crunches',
+      genderFocus: 'all',
+      muscles: ['Косые мышцы живота', 'Кор', 'Плечи'],
+      tips: 'Чередуй выкатывание чуть вправо и чуть влево, сохраняя ровную поясницу.',
+      kcalPerSet: 8.6,
+      alternatives: ['alt_russian_twist', 'alt_heel_touches', 'ab_wheel_rollout_knees'],
+      phases: [
+        {
+          caption: '1. Старт с колен строго по центру.',
+          svg: makeStickSvg(svgHead(130, 56) + svgSeg(126, 66, 100, 106) + svgSeg(100, 106, 80, 128) + svgSeg(124, 70, 136, 118) + `<circle cx="136" cy="124" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>`)
+        },
+        {
+          caption: '2. Выкати ролик по диагонали вправо на комфортную длину.',
+          svg: makeStickSvg(svgHead(158, 82, _L) + svgSeg(148, 90, 98, 112, _L, 4.2) + svgSeg(98, 112, 76, 128) + svgSeg(144, 92, 188, 116, _L, 4) + `<circle cx="192" cy="122" r="7" fill="none" stroke="${_C}" stroke-width="3.2"/>` + svgArr(144, 106, 186, 102, _C))
+        },
+        {
+          caption: '3. Вернись в центр и выполни прокат в противоположную диагональ.',
+          svg: makeStickSvg(svgHead(156, 84, _C) + svgSeg(146, 92, 98, 112, _C, 4.2) + svgSeg(98, 112, 76, 128) + svgSeg(142, 94, 184, 122, _C, 4) + `<circle cx="188" cy="126" r="7" fill="none" stroke="${_L}" stroke-width="3.2"/>`)
+        }
+      ]
+    },
+
+    // === ФИТБОЛ (fitball) ===
+    fitball_hamstring_curl: {
+      id: 'fitball_hamstring_curl',
+      name: 'Сгибание ног лёжа на фитболе',
+      gear: ['fitball'],
+      fallback: 'glute_bridge',
+      genderFocus: 'all',
+      muscles: ['Задняя поверхность бедра', 'Ягодичные', 'Кор'],
+      tips: 'Пятки на мяче, подними таз в прямую линию и подкатывай мяч к себе.',
+      kcalPerSet: 8.6,
+      alternatives: ['glute_bridge', 'alt_single_leg_glute_bridge', 'alt_march_glute_bridge'],
+      phases: [
+        {
+          caption: '1. Лёжа на спине, прямые ноги пятками на фитболе, таз приподнят.',
+          svg: makeStickSvg(`<circle cx="176" cy="108" r="22" fill="none" stroke="${_M}" stroke-width="3"/>` + svgHead(66, 118) + svgSeg(76, 120, 122, 104, _B, 4) + svgSeg(122, 104, 174, 88, _B, 4))
+        },
+        {
+          caption: '2. Согни колени и подкати фитбол к ягодицам, удерживая таз высоко.',
+          svg: makeStickSvg(`<circle cx="148" cy="108" r="22" fill="none" stroke="${_C}" stroke-width="3"/>` + svgHead(66, 118, _L) + svgSeg(76, 118, 118, 88, _L, 4.2) + svgPoly('118,88 136,74 148,88', _L, 4.2) + svgArr(174, 78, 146, 78, _C))
+        },
+        {
+          caption: '3. Плавно откати мяч обратно в прямую линию корпуса.',
+          svg: makeStickSvg(`<circle cx="172" cy="108" r="22" fill="none" stroke="${_M}" stroke-width="3"/>` + svgHead(66, 118) + svgSeg(76, 120, 120, 102) + svgSeg(120, 102, 172, 88, _C))
+        }
+      ]
+    },
+    fitball_crunch: {
+      id: 'fitball_crunch',
+      name: 'Скручивания на пресс на фитболе',
+      gear: ['fitball'],
+      fallback: 'alt_dead_bug',
+      genderFocus: 'all',
+      muscles: ['Прямая мышца живота', 'Кор'],
+      tips: 'Поясница лежит на мяче, поднимай плечи плавно на выдохе без рывка шеей.',
+      kcalPerSet: 6.4,
+      alternatives: ['bicycle_crunches', 'alt_dead_bug', 'alt_heel_touches'],
+      phases: [
+        {
+          caption: '1. Лёжа поясницей на фитболе, стопы уверенно на полу.',
+          svg: makeStickSvg(`<circle cx="116" cy="108" r="22" fill="none" stroke="${_M}" stroke-width="3"/>` + svgHead(82, 88) + svgSeg(92, 90, 134, 92, _B, 4) + svgPoly('134,92 162,96 168,130'))
+        },
+        {
+          caption: '2. Плавно скрутись вверх за счёт пресса, подбородок не прижимай к груди.',
+          svg: makeStickSvg(`<circle cx="116" cy="108" r="22" fill="none" stroke="${_C}" stroke-width="3"/>` + svgHead(102, 62, _L) + svgSeg(108, 72, 134, 92, _L, 4.2) + svgPoly('134,92 162,96 168,130') + svgArr(82, 84, 104, 62, _C))
+        },
+        {
+          caption: '3. Мягко опустись обратно, сохраняя напряжение в животе.',
+          svg: makeStickSvg(`<circle cx="116" cy="108" r="22" fill="none" stroke="${_M}" stroke-width="3"/>` + svgHead(84, 86) + svgSeg(94, 88, 134, 92, _C) + svgPoly('134,92 162,96 168,130'))
+        }
+      ]
+    },
+    fitball_plank: {
+      id: 'fitball_plank',
+      name: 'Планка с предплечьями на фитболе',
+      gear: ['fitball'],
+      fallback: 'plank_ankle_taps',
+      genderFocus: 'all',
+      muscles: ['Пресс', 'Кор', 'Стабилизаторы', 'Плечи'],
+      tips: 'Опирайся предплечьями в мяч (не ладонями), держи тело прямой линией.',
+      isTimed: true,
+      workSecByLevel: { beginner: 25, experienced: 35, expert: 50 },
+      kcalPerMin: 5.8,
+      alternatives: ['plank_ankle_taps', 'alt_dead_bug', 'alt_side_plank'],
+      phases: [
+        {
+          caption: '1. Предплечья на фитболе, стопы широко для устойчивости.',
+          svg: makeStickSvg(`<circle cx="168" cy="108" r="22" fill="none" stroke="${_M}" stroke-width="3"/>` + svgHead(162, 68) + svgSeg(152, 74, 72, 124, _B, 4) + svgPoly('150,78 164,88 176,88', _L, 3.8))
+        },
+        {
+          caption: '2. Зафиксируй жёсткую прямую линию от макушки до пяток.',
+          svg: makeStickSvg(`<circle cx="168" cy="108" r="22" fill="none" stroke="${_C}" stroke-width="3"/>` + svgHead(162, 66, _L) + svgSeg(152, 72, 72, 124, _L, 4.4) + svgPoly('150,76 164,88 176,88', _L, 4))
+        },
+        {
+          caption: '3. Спокойно дыши, не давай тазу проваливаться вниз.',
+          svg: makeStickSvg(`<circle cx="168" cy="108" r="22" fill="none" stroke="${_L}" stroke-width="3"/>` + svgHead(162, 66, _C) + svgSeg(152, 72, 72, 124, _L, 4.4) + svgArr(116, 118, 116, 88, _L))
+        }
+      ]
+    }
+  };
+
+  Object.keys(NEW_GEAR_EXERCISES).forEach((id) => {
+    const raw = NEW_GEAR_EXERCISES[id];
+    EXERCISES[id] = {
+      ...raw,
+      youtubeUrl: youtubeSearchUrl(raw.name + ' техника выполнения')
+    };
+  });
+
+  // Теги ограничений/противопоказаний (какие упражнения ИСКЛЮЧАТЬ при выбранном ограничении)
+  const CONTRA_RULES = {
+    no_back_pain: [
+      'romanian_deadlift', 'alt_single_leg_rdl', 'alt_good_morning', 'bent_over_row',
+      'alt_single_arm_row', 'alt_renegade_row', 'alt_bent_over_rear_delt', 'kb_swing',
+      'kb_row', 'long_band_deadlift', 'ab_wheel_rollout_knees', 'ab_wheel_short_hold',
+      'ab_wheel_diagonal', 'hanging_leg_raises', 'bicycle_crunches', 'alt_russian_twist',
+      'jump_rope_intervals', 'alt_high_knees', 'alt_mountain_climbers', 'alt_skater_jumps'
+    ],
+    no_knees: [
+      'goblet_squat', 'kb_goblet_squat', 'sumo_squat_glutes', 'bodyweight_squat',
+      'alt_bulgarian_split_squat', 'bench_split_squat', 'bench_step_up', 'alt_step_up_chair',
+      'alt_pulse_squat', 'alt_curtsy_lunge', 'lunges_dumbbells', 'reverse_lunges_bw',
+      'alt_walking_lunges', 'alt_side_lunges', 'alt_split_squat_iso', 'alt_cossack_squat',
+      'jump_rope_intervals', 'jumping_jacks', 'alt_high_knees', 'alt_skater_jumps', 'alt_fast_feet'
+    ],
+    no_cardio_jumps: [
+      'jump_rope_intervals', 'jumping_jacks', 'alt_high_knees', 'alt_mountain_climbers',
+      'alt_skater_jumps', 'alt_fast_feet', 'kb_swing'
+    ],
+    no_wrists: [
+      'pushups', 'diamond_pushups', 'pike_pushups', 'alt_decline_pushups', 'alt_incline_pushups',
+      'alt_tempo_knee_pushups', 'alt_close_pushup_knees', 'alt_renegade_row', 'alt_handstand_wall_hold',
+      'alt_shoulder_taps_plank', 'chair_tricep_dips', 'alt_floor_tricep_dips', 'alt_mountain_climbers',
+      'bench_pushups', 'ab_wheel_rollout_knees', 'ab_wheel_short_hold', 'ab_wheel_diagonal'
+    ],
+    no_shoulders: [
+      'overhead_press', 'alt_arnold_press', 'alt_band_shoulder_press', 'pike_pushups',
+      'alt_handstand_wall_hold', 'lateral_raises', 'alt_front_raises', 'alt_scaption_raises',
+      'pullups_standard', 'alt_decline_pushups', 'diamond_pushups', 'kb_swing',
+      'ab_wheel_rollout_knees', 'ab_wheel_diagonal'
+    ],
+    no_neck: [
+      'neck_isometric_holds', 'neck_flexion_extension_lying', 'alt_neck_towel_resistance',
+      'alt_neck_side_raises_lying', 'alt_neck_rotation_lying', 'trapezoid_shrugs',
+      'alt_band_shrugs', 'alt_farmers_walk', 'bicycle_crunches'
+    ]
+  };
+
+  Object.keys(CONTRA_RULES).forEach((tag) => {
+    CONTRA_RULES[tag].forEach((exId) => {
+      if (EXERCISES[exId]) {
+        if (!Array.isArray(EXERCISES[exId].contraTags)) EXERCISES[exId].contraTags = [];
+        if (!EXERCISES[exId].contraTags.includes(tag)) EXERCISES[exId].contraTags.push(tag);
+      }
+    });
+  });
 
   // По 2 НОВЫЕ альтернативы к каждому базовому упражнению (строго на ту же группу мышц)
   const NEW_ALTERNATIVES_META = {
@@ -1948,34 +2558,6 @@
       { id: 'alt_fast_feet', name: 'Быстрый семенящий бег на месте (футворк)', gear: ['bodyweight'], muscles: ['Кардио', 'Икроножные'], tips: 'Колени чуть согнуты, максимально лёгкие частые касания носками.' }
     ]
   };
-
-  // Хелперы для компактной и точной отрисовки 3-фазных SVG-схем альтернатив (цвета строго через CSS-переменные)
-  const _B = 'var(--text-primary)';
-  const _L = 'var(--accent-lime)';
-  const _C = 'var(--accent-coral)';
-  const _M = 'var(--text-muted)';
-
-  const svgHead = (cx, cy, c = _B, r = 10) =>
-    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="3.2"/>`;
-  const svgSeg = (x1, y1, x2, y2, c = _B, w = 3.8) =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-  const svgPoly = (pts, c = _B, w = 3.8) =>
-    `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const svgDb = (cx, cy, w = 14, h = 7) =>
-    `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="2.5" fill="${_C}"/>`;
-  const svgBox = (x, y, w, h) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="rgba(255,255,255,0.08)" stroke="${_M}" stroke-width="2"/>`;
-  const svgWall = (x, y1 = 16, y2 = 132) =>
-    `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${_M}" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>`;
-  const svgBand = (x1, y1, x2, y2) =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${_C}" stroke-width="2.6" stroke-dasharray="5 3" stroke-linecap="round"/>`;
-  const svgArr = (x1, y1, x2, y2, c = _C) =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="2.8" fill="${c}"/>`;
-  const altPh = (c1, s1, c2, s2, c3, s3) => [
-    { caption: c1, svg: makeStickSvg(s1) },
-    { caption: c2, svg: makeStickSvg(s2) },
-    { caption: c3, svg: makeStickSvg(s3) }
-  ];
 
   // Уникальные 3-фазные SVG-схемы для всех 66 упражнений-замен (alt_*)
   const ALT_EXERCISE_PHASES = {
@@ -2718,22 +3300,27 @@
     return sets * basePerSet * levelVolMult * goalPaceMult * stageMult * genderKcalMult;
   }
 
-  function getAlternativesForExercise(exId, inventory = []) {
+  function getAlternativesForExercise(exId, inventory = [], contraindications = []) {
     const base = EXERCISES[exId];
     if (!base || !Array.isArray(base.alternatives)) return [];
     const invSet = new Set(Array.isArray(inventory) ? inventory : []);
+    const contraSet = new Set(
+      (Array.isArray(contraindications) ? contraindications : []).filter((x) => x && x !== 'none')
+    );
     return base.alternatives
       .map((id) => EXERCISES[id])
       .filter(Boolean)
       .filter((ex) => {
         const gear = ex.gear || ['bodyweight'];
-        return gear.includes('bodyweight') || gear.some((g) => invSet.has(g));
+        const hasGear = gear.includes('bodyweight') || gear.some((g) => invSet.has(g));
+        return hasGear && isExerciseAllowedByContra(ex, contraSet);
       })
       .slice(0, 2);
   }
 
   window.RitmCatalog = {
     GEAR_LABELS,
+    CONTRAINDICATIONS,
     LEVEL_CONFIGS,
     GOALS,
     EXERCISES,

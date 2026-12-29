@@ -730,6 +730,9 @@
       if (Array.isArray(up.inventory) && up.inventory.length > 0) {
         profile.inventory = up.inventory.slice();
       }
+      if (Array.isArray(up.contraindications)) {
+        profile.contraindications = up.contraindications.slice();
+      }
       if (up.guiltyPleasure && typeof up.guiltyPleasure === 'object') {
         profile.guiltyPleasure = { ...up.guiltyPleasure };
       }
@@ -839,6 +842,7 @@
       level: state.level,
       dayIndex: state.dayIndex,
       inventory: profile.inventory,
+      contraindications: profile.contraindications || [],
       gender: profile.gender
     });
   }
@@ -1210,7 +1214,7 @@
     if (!modal || !listEl) return;
 
     const alts = catalog && typeof catalog.getAlternativesForExercise === 'function'
-      ? catalog.getAlternativesForExercise(curEx.id, profile.inventory)
+      ? catalog.getAlternativesForExercise(curEx.id, profile.inventory, profile.contraindications || [])
       : [];
 
     listEl.innerHTML = '';
@@ -2293,6 +2297,27 @@
     tempOnboarding.level = state.level;
     tempOnboarding.goal = state.goal;
 
+    const nameInput = byId('onb-name-input');
+    if (nameInput) nameInput.value = profile.userName || '';
+
+    const gVal = profile.gender === 'female' ? 'female' : 'male';
+    document.querySelectorAll('#onb-gender-selector .seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.gender === gVal);
+    });
+
+    const curInv = new Set(Array.isArray(profile.inventory) && profile.inventory.length > 0 ? profile.inventory : ['bodyweight']);
+    document.querySelectorAll('#onb-inventory-selector .onb-chip').forEach((chip) => {
+      chip.classList.toggle('active', curInv.has(chip.dataset.gear));
+    });
+
+    const curContra = Array.isArray(profile.contraindications) && profile.contraindications.length > 0
+      ? new Set(profile.contraindications.filter((x) => x && x !== 'none'))
+      : new Set();
+    document.querySelectorAll('#onb-contra-selector .onb-chip').forEach((chip) => {
+      const id = chip.dataset.contra;
+      chip.classList.toggle('active', id === 'none' ? curContra.size === 0 : curContra.has(id));
+    });
+
     document.querySelectorAll('#onb-level-selector .seg-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.level === tempOnboarding.level);
     });
@@ -2376,6 +2401,9 @@
           const pickedInv = Array.from(document.querySelectorAll('#onb-inventory-selector .onb-chip.active'))
             .map((el) => el.dataset.gear)
             .filter(Boolean);
+          const pickedContra = Array.from(document.querySelectorAll('#onb-contra-selector .onb-chip.active'))
+            .map((el) => el.dataset.contra)
+            .filter((x) => x && x !== 'none');
           const guiltyMap = {
             cake: { name: 'Кусок торта', emoji: '🍰', kcalPerUnit: 400, titleLabel: 'Торт в копилке', unitNominative: 'кусок торта', unitGenitive: 'порции торта', unitPlural: 'кусков торта' },
             coffee: { name: 'Кофе с десертом', emoji: '☕', kcalPerUnit: 250, titleLabel: 'Кофе с десертом', unitNominative: 'чашка с десертом', unitGenitive: 'чашки с десертом', unitPlural: 'чашек с десертом' },
@@ -2394,6 +2422,7 @@
             if (metaTheme) metaTheme.setAttribute('content', pickedGender === 'female' ? '#0E0B10' : '#0B0D10');
           }
           if (pickedInv.length > 0) profile.inventory = pickedInv;
+          profile.contraindications = pickedContra;
           if (pickedGuilty) profile.guiltyPleasure = pickedGuilty;
 
           // Сохраняем персонализацию в state / localStorage (переживает перезапуск приложения!)
@@ -2401,6 +2430,7 @@
             userName: profile.userName || 'Атлет',
             gender: profile.gender === 'female' ? 'female' : 'male',
             inventory: Array.isArray(profile.inventory) && profile.inventory.length > 0 ? profile.inventory.slice() : ['bodyweight'],
+            contraindications: pickedContra.slice(),
             guiltyPleasure: profile.guiltyPleasure ? { ...profile.guiltyPleasure } : undefined
           };
 
@@ -2459,6 +2489,22 @@
           const bwChip = document.querySelector('#onb-inventory-selector .onb-chip[data-gear="bodyweight"]');
           const anyActive = document.querySelectorAll('#onb-inventory-selector .onb-chip.active').length > 0;
           if (bwChip) bwChip.classList.toggle('active', !anyActive);
+        }
+      });
+    });
+
+    document.querySelectorAll('#onb-contra-selector .onb-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cid = chip.dataset.contra;
+        if (cid === 'none') {
+          document.querySelectorAll('#onb-contra-selector .onb-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+        } else {
+          chip.classList.toggle('active');
+          const noneChip = document.querySelector('#onb-contra-selector .onb-chip[data-contra="none"]');
+          const anyActive = Array.from(document.querySelectorAll('#onb-contra-selector .onb-chip.active'))
+            .some((c) => c.dataset.contra !== 'none');
+          if (noneChip) noneChip.classList.toggle('active', !anyActive);
         }
       });
     });

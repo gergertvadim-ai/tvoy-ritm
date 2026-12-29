@@ -46,8 +46,8 @@ async function seedCatalog(): Promise<void> {
         `INSERT INTO exercises (
           id, name, gear, fallback_id, gender_focus, muscles,
           youtube_search_url, tips, is_timed, work_sec_by_level,
-          kcal_per_set, kcal_per_min, alternatives, phases_svg, is_active
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,true)
+          kcal_per_set, kcal_per_min, alternatives, contra_tags, phases_svg, is_active
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,true)
         ON CONFLICT (id) DO UPDATE SET
           name = EXCLUDED.name,
           gear = EXCLUDED.gear,
@@ -61,6 +61,7 @@ async function seedCatalog(): Promise<void> {
           kcal_per_set = EXCLUDED.kcal_per_set,
           kcal_per_min = EXCLUDED.kcal_per_min,
           alternatives = EXCLUDED.alternatives,
+          contra_tags = EXCLUDED.contra_tags,
           phases_svg = EXCLUDED.phases_svg,
           is_active = true`,
         [
@@ -77,6 +78,7 @@ async function seedCatalog(): Promise<void> {
           ex.kcal_per_set,
           ex.kcal_per_min,
           JSON.stringify(ex.alternatives),
+          JSON.stringify(ex.contra_tags || []),
           JSON.stringify(ex.phases_svg)
         ]
       );

@@ -21,6 +21,7 @@ export interface ExtractedCatalog {
     kcal_per_set: number | null;
     kcal_per_min: number | null;
     alternatives: string[];
+    contra_tags: string[];
     phases_svg: Array<{ caption: string; svg: string }>;
   }>;
   warmupSteps: Array<{
@@ -92,6 +93,7 @@ export function extractCatalogFromWww(repoRoot?: string): ExtractedCatalog {
     kcal_per_set: ex.kcalPerSet !== undefined ? Number(ex.kcalPerSet) : null,
     kcal_per_min: ex.kcalPerMin !== undefined ? Number(ex.kcalPerMin) : null,
     alternatives: Array.isArray(ex.alternatives) ? ex.alternatives : [],
+    contra_tags: Array.isArray(ex.contraTags) ? ex.contraTags : [],
     phases_svg: Array.isArray(ex.phases) ? ex.phases : []
   }));
 
@@ -114,6 +116,11 @@ export function extractCatalogFromWww(repoRoot?: string): ExtractedCatalog {
     'band',
     'ankle_weights_1',
     'pullup_bar',
+    'kettlebell',
+    'bench_chair',
+    'long_band',
+    'ab_wheel',
+    'fitball',
     'bodyweight'
   ];
   const genders: Array<'male' | 'female'> = ['male', 'female'];
