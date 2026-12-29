@@ -1,15 +1,44 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pool, withTx } from '../db/pool.js';
 import { DEFAULT_ACHIEVEMENT_DEFS } from '../lib/ach.js';
-import { extractCatalogFromWww } from './extract-catalog.js';
+import type { ExtractedCatalog } from './extract-catalog.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+function loadSeedData(): ExtractedCatalog {
+  const candidates = [
+    path.resolve(__dirname, '../db/seed-data.json'),
+    path.resolve(process.cwd(), 'dist/db/seed-data.json'),
+    path.resolve(process.cwd(), 'src/db/seed-data.json')
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return JSON.parse(fs.readFileSync(p, 'utf8')) as ExtractedCatalog;
+    }
+  }
+  throw new Error('Файл seed-data.json не найден');
+}
 
 async function seedCatalog(): Promise<void> {
-  const data = extractCatalogFromWww();
+  const data = loadSeedData();
   const checksum = crypto
     .createHash('sha256')
     .update(JSON.stringify(data))
     .digest('hex')
     .slice(0, 16);
+
+  // Пропускаем повторный сид, если та же версия каталога уже загружена
+  const { rows: curVer } = await pool.query<{ checksum: string }>(
+    'SELECT checksum FROM content_versions ORDER BY version DESC LIMIT 1'
+  );
+  if (curVer[0]?.checksum === checksum) {
+    console.log(`[seed] каталог уже актуален (checksum=${checksum}), пропускаем`);
+    return;
+  }
 
   await withTx(async (client) => {
     for (const ex of data.exercises) {
@@ -135,7 +164,7 @@ async function seedCatalog(): Promise<void> {
     const nextVersion = (verRows[0]?.max_v || 0) + 1;
     await client.query(
       'INSERT INTO content_versions (version, checksum, notes) VALUES ($1,$2,$3)',
-      [nextVersion, checksum, 'Импорт каталога из www/js/exercises-svg.js и www/js/app.js']
+      [nextVersion, checksum, 'Автосид каталога из seed-data.json']
     );
   });
 
