@@ -1710,3 +1710,161 @@ input:checked + .slider:before {
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+/* === АНИМАЦИЯ ФИНАЛЬНОГО ЭКРАНА И ПОМЕТКА О ПРОПУСКАХ === */
+.complete-confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.complete-stat-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.complete-skip-note {
+  width: 100%;
+  background: var(--accent-coral-dim);
+  border: 1px solid rgba(255, 90, 54, 0.32);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.day-skip-note {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-coral);
+}
+
+@keyframes completeGlowPulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes completeOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes completeRevealUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes completeTrophyPop {
+  0% {
+    transform: scale(0.4) rotate(-18deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.22) rotate(8deg);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(0.94) rotate(-4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes completeTrophyFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(4deg); }
+}
+
+.complete-overlay.is-animating {
+  animation: completeOverlayIn 0.32s ease-out both;
+}
+
+.complete-overlay.is-animating .complete-glow {
+  background: radial-gradient(circle at 50% 18%, var(--accent-lime-dim), transparent 55%),
+              radial-gradient(circle at 80% 80%, var(--accent-coral-dim), transparent 50%);
+  animation: completeGlowPulse 3.4s ease-in-out infinite;
+}
+
+.complete-overlay.is-animating .complete-top-badge {
+  animation: completeRevealUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.complete-overlay.is-animating .complete-trophy {
+  display: inline-block;
+  animation: completeTrophyPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both,
+             completeTrophyFloat 2.8s ease-in-out 0.9s infinite;
+}
+
+.complete-overlay.is-animating .complete-stage-title {
+  animation: completeRevealUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.complete-overlay.is-animating .complete-stage-sub {
+  animation: completeRevealUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.complete-overlay.is-animating .complete-phrase-card {
+  animation: completeRevealUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.complete-overlay.is-animating .complete-stats-grid {
+  animation: completeRevealUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.36s both;
+}
+
+.complete-overlay.is-animating .complete-skip-note {
+  animation: completeRevealUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+.complete-overlay.is-animating .complete-dessert-pill {
+  animation: completeRevealUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.46s both;
+}
+
+.complete-overlay.is-animating .complete-disclaimer {
+  animation: completeRevealUp 0.45s ease-out 0.52s both;
+}
+
+.complete-overlay.is-animating .complete-actions {
+  animation: completeRevealUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.56s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .complete-overlay.is-animating,
+  .complete-overlay.is-animating .complete-glow,
+  .complete-overlay.is-animating .complete-top-badge,
+  .complete-overlay.is-animating .complete-trophy,
+  .complete-overlay.is-animating .complete-stage-title,
+  .complete-overlay.is-animating .complete-stage-sub,
+  .complete-overlay.is-animating .complete-phrase-card,
+  .complete-overlay.is-animating .complete-stats-grid,
+  .complete-overlay.is-animating .complete-skip-note,
+  .complete-overlay.is-animating .complete-dessert-pill,
+  .complete-overlay.is-animating .complete-disclaimer,
+  .complete-overlay.is-animating .complete-actions {
+    animation: none !important;
+  }
+}

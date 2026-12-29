@@ -108,7 +108,57 @@
     '{name}, ты отработал каждый подход как профи. Отличный день!',
     '{name}, ещё одна победа над диваном в сухую. Так держать, {name}!',
     '{name}, отличный финиш! Твой организм уже начал становиться крепче.',
-    '{name}, тренировка в копилке! С каждым разом ты всё увереннее в своём ритме.'
+    '{name}, тренировка в копилке! С каждым разом ты всё увереннее в своём ритме.',
+    '{name}, сегодня твоя сила воли отработала громче любых будильников.',
+    '{name}, ещё одна честная победа! Пусть завтра приятная крепатура напомнит о результате.',
+    '{name}, ты не искал удобный момент — ты просто создал его сам.',
+    '{name}, мышцы получили отличный сигнал к росту, а голова — свежий воздух.',
+    '{name}, вот так куётся железная привычка: спокойно, регулярно, без лишнего пафоса.',
+    '{name}, крутой задел на всю неделю! Уважение за фокус до финала.',
+    '{name}, ты сегодня на 100% оправдал звание хозяина своего дня.',
+    '{name}, мощный выброс энергии! Пусть остаток дня пройдёт на той же волне.',
+    '{name}, ещё одно доказательство: маленькие шаги каждый раз дают огромный отрыв.',
+    '{name}, зачёт! Дыхание выровнялось, осанка подтянулась — красавец.',
+    '{name}, ты провёл это время с максимальной пользой для здоровья и драйва.',
+    '{name}, отличная выносливость! Там, где раньше было тяжело, сегодня уже уверенный ритм.',
+    '{name}, каждый подход был как точный удар в цель. Так держать!',
+    '{name}, после такой работы и отдых ощущается в разы слаще.',
+    '{name}, лень сегодня даже не рискнула вылезти из-за дивана. Чистая победа!',
+    '{name}, ты снова вложился в самое надёжное — в собственное тело и характер.',
+    '{name}, ровная техника и железная концентрация от старта до финиша!',
+    '{name}, отличный темп! Теперь вода, нормальный белок — и восстановление на максимум.',
+    '{name}, ты умеешь собираться в нужный момент. Это дорогого стоит!',
+    '{name}, плечи назад, подбородок выше — ты заслужил эту гордость за себя.',
+    '{name}, ещё одна сессия в фундаменте твоей лучшей версии.',
+    '{name}, круто, что держишь слово перед самим собой. Настоящая мужская опора!',
+    '{name}, пульс успокоился, а ощущение силы только разгоняется. Мощно!',
+    '{name}, сегодня ты выиграл главную схватку — со вчерашней усталостью.',
+    '{name}, классная прокачка! Тело работает как слаженный механизм.',
+    '{name}, ни грамма суеты, зато максимум дела. Браво!',
+    '{name}, твоя система работает безотказно: вышел, сделал, стал сильнее.',
+    '{name}, отличный повод улыбнуться — план закрыт, и сделан он на совесть.',
+    '{name}, выдержка сегодня на пятёрку с плюсом. Дальше будет ещё круче!',
+    '{name}, хорошая тренировка всегда меняет настроение на правильное. Проверено!',
+    '{name}, ты задал ритм, и весь организм с радостью его подхватил.',
+    '{name}, меньше слов — больше выполненных подходов. Уважаю такой стиль!',
+    '{name}, чувствуешь этот заряд? Это твои усилия превращаются в энергию.',
+    '{name}, отличное завершение! Ты стал немного крепче, быстрее и собраннее.',
+    '{name}, у тебя получилось сделать даже больше, чем хотелось в самом начале.',
+    '{name}, стабильность бьёт любую разовую мотивацию — и ты это доказываешь.',
+    '{name}, ещё один день без компромиссов. Твой прогресс точно тебя догонит!',
+    '{name}, приятно видеть такую собранность: всё по делу и с характером.',
+    '{name}, ты не сбавил обороты, когда стало жарко. Вот где растёт результат!',
+    '{name}, крутая работа над выносливостью и силой — оба фронта закрыты.',
+    '{name}, теперь твои мышцы будут благодарно работать на тебя весь вечер.',
+    '{name}, каждая капля пота сегодня — это уверенность в завтрашнем зеркале.',
+    '{name}, достойный финиш! Выдохни, потянись и запиши этот день в победы.',
+    '{name}, ты построил отличный импульс. Сохрани это ощущение до следующей сессии!',
+    '{name}, никакие дела не помешали тебе уделить время себе. Респект!',
+    '{name}, тренировка прошла на одном дыхании — значит, ритм пойман идеально.',
+    '{name}, сегодня ты показал класс: чётко, мощно и без лишних пауз.',
+    '{name}, твоя форма — отражение таких вот честных получасов. Молодец!',
+    '{name}, финиш! Поздравляю с ещё одной уверенной галочкой в «Твоём ритме».',
+    '{name}, отличный темп до самой последней секунды — ты сегодня на высоте!'
   ];
 
   const FINISH_PHRASES_FEMALE = [
@@ -161,7 +211,57 @@
     '{name}, ты сделала этот день ярче и продуктивнее. Отличный финиш, {name}!',
     '{name}, с каждой тренировкой твоя выносливость растёт, а движения становятся ещё красивее.',
     '{name}, полная победа над усталостью и ленью! Ты сегодня настоящая звезда.',
-    '{name}, тренировка закрыта! Спасибо себе за старания — ты на верном пути.'
+    '{name}, тренировка закрыта! Спасибо себе за старания — ты на верном пути.',
+    '{name}, как же красиво ты прошла всю сессию — с заботой о себе и настоящим характером!',
+    '{name}, ты сегодня подарила телу тонус, а себе — лёгкое и ясное настроение.',
+    '{name}, ещё одна звёздочка в твою коллекцию побед! Ты вдохновляешь.',
+    '{name}, удивительно, сколько энергии открывается, когда просто выбираешь движение.',
+    '{name}, ты сделала это в своём темпе — без давления, но с прекрасным результатом!',
+    '{name}, плечики расправлены, улыбка на лице — лучший эффект от тренировки.',
+    '{name}, твоя регулярность — настоящая суперсила. Шаг за шагом ты расцветаешь!',
+    '{name}, сегодня ты была сильнее усталости, и это чувствуется в каждой клеточке.',
+    '{name}, классная работа! Теперь можно с чистой совестью насладиться отдыхом.',
+    '{name}, ты умница: не отложила на завтра, а сделала всё здесь и сейчас.',
+    '{name}, твой ритм звучит всё увереннее — приятно видеть такой рост!',
+    '{name}, лёгкость после тренировки — самое честное «спасибо» от твоего организма.',
+    '{name}, сегодня в копилку добавились и бодрость, и сила, и капелька гордости за себя.',
+    '{name}, ты справилась даже с самыми непростыми моментами — настоящая молодец!',
+    '{name}, отличная забота о себе! Такие полчаса меняют не только форму, но и день.',
+    '{name}, ты создаёшь фигуру и самочувствие своими руками — и получается прекрасно!',
+    '{name}, грация и выносливость идут рука об руку, когда ты держишь такой настрой.',
+    '{name}, выдохни, выпей воды и похвали себя: ты сегодня правда огромная умница.',
+    '{name}, ещё одна тренировка стала доказательством твоей внутренней силы.',
+    '{name}, ни капли лишней суеты — только красивая техника и приятная усталость.',
+    '{name}, ты уверенно движешься вперёд, и каждая сессия приближает тебя к цели.',
+    '{name}, как здорово, что ты умеешь находить время для себя в любом графике!',
+    '{name}, настроение в плюсе, стресс в минусе — идеальная формула твоего дня.',
+    '{name}, ты сегодня просто зажгла! Тело отблагодарит тебя лёгкостью и энергией.',
+    '{name}, твоя настойчивость мягкая, но невероятно результативная. Браво!',
+    '{name}, каждый выполненный подход — это твой маленький комплимент себе будущей.',
+    '{name}, потрясающе собранная тренировка! Держи этот светлый настрой весь день.',
+    '{name}, ты снова доказала: маленькие регулярные шаги творят настоящее волшебство.',
+    '{name}, осанка стала ещё выше, взгляд ещё увереннее — ты великолепна!',
+    '{name}, приятно, когда после спорта хочется улыбаться. Сегодня именно такой финиш!',
+    '{name}, ты не искала поводы остановиться — ты просто дошла до конца. Горжусь!',
+    '{name}, отличная работа на тонус и бодрость! Пусть восстановление будет мягким.',
+    '{name}, ещё один день, когда ты выбрала здоровье и энергию вместо отговорок.',
+    '{name}, твой личный темп работает на тебя идеально. Продолжай с удовольствием!',
+    '{name}, сегодня ты стала чуть выносливее, гибче и увереннее в своих силах.',
+    '{name}, финишная точка взята легко и красиво! Отдыхай, ты это точно заслужила.',
+    '{name}, эта тренировка останется не только в истории, но и в твоём прекрасном настроении.',
+    '{name}, твоё тело любит, когда о нём так бережно и регулярно заботятся.',
+    '{name}, крутой результат! Калории потрачены, эндорфины на максимуме.',
+    '{name}, даже если старт был непростым, финал получился просто блестящим!',
+    '{name}, ты сегодня словно перезапустила батарейку — чувствуешь этот прилив сил?',
+    '{name}, гармония, лёгкость и характер — вот твоя формула успеха!',
+    '{name}, умничка! С такой дисциплиной любые цели становятся реальностью.',
+    '{name}, ещё одно подтверждение, что ты можешь гораздо больше, чем думаешь.',
+    '{name}, бережный, но уверенный шаг вперёд. Так рождается долгосрочный результат!',
+    '{name}, пусть этот заряд радости и лёгкости сопровождает тебя до самого вечера.',
+    '{name}, ты отлично поработала над собой! Теперь время для тепла, воды и покоя.',
+    '{name}, сияй! Сегодняшняя тренировка — твоя заслуженная маленькая победа.',
+    '{name}, финиш! Спасибо тебе за этот ритм — увидимся на следующей тренировке.',
+    '{name}, ты сегодня сделала максимум для своего тонуса и настроения — просто браво!'
   ];
 
   const catalog = window.RitmCatalog;
@@ -417,6 +517,9 @@
   let modalAutoplay = true;
   let modalAutoId = null;
   let lastWorkoutSummaryShareText = '';
+  let completeConfettiRaf = null;
+  let completeCountRafs = [];
+  const RECENT_FINISH_PHRASES_KEY = 'tvoy_ritm_recent_finish_phrases_v1';
 
   let player = {
     active: false,
@@ -424,6 +527,8 @@
     paused: false,
     phase: 'prepare',
     exercises: [],
+    sessionLog: [],
+    workoutMeta: null,
     exIndex: 0,
     setIndex: 1,
     totalSets: 3,
@@ -1107,7 +1212,27 @@
           <div class="swap-option-meta">Мышцы: ${(alt.muscles || []).join(', ')} · 🎒 ${gearTxt}</div>
         `;
         btn.addEventListener('click', () => {
+          const prevEx = player.exercises[player.exIndex];
           player.exercises[player.exIndex] = alt;
+          if (player.mode === 'workout' && player.sessionLog[player.exIndex]) {
+            const log = player.sessionLog[player.exIndex];
+            const meta = player.workoutMeta || {};
+            log.replacedFrom = log.replacedFrom || (prevEx ? prevEx.name : null);
+            log.id = alt.id;
+            log.name = alt.name;
+            log.isTimed = Boolean(alt.isTimed);
+            log.completedSets = 0;
+            log.completedSec = 0;
+            log.skipped = false;
+            log.kcalPlanned = calcExKcal(alt, {
+              level: meta.level || state.level,
+              sets: log.plannedSets,
+              gender: meta.gender || profile.gender,
+              goalId: meta.goalId || state.goal,
+              stage: meta.stage || state.stage
+            });
+            log.kcalEarned = 0;
+          }
           player.setIndex = 1;
           player.phase = 'prepare';
           player.paused = false;
@@ -1167,11 +1292,29 @@
 
   function getExerciseWorkSeconds(ex) {
     if (!ex || !ex.isTimed) return 0;
+    if (catalog && typeof catalog.getExerciseWorkSec === 'function') {
+      return catalog.getExerciseWorkSec(ex, state.level);
+    }
     const byLvl = ex.workSecByLevel || {};
     if (byLvl[state.level]) return Number(byLvl[state.level]);
     if (state.level === 'beginner') return 30;
     if (state.level === 'expert') return 60;
     return 45;
+  }
+
+  function formatDurationLabel(sec) {
+    const total = Math.max(0, Math.round(Number(sec) || 0));
+    if (total < 60) return `${total} сек`;
+    const mins = Math.floor(total / 60);
+    const rem = total % 60;
+    return rem > 0 ? `${mins} мин ${rem} с` : `${mins} мин`;
+  }
+
+  function calcExKcal(ex, opts) {
+    if (catalog && typeof catalog.estimateExerciseKcal === 'function') {
+      return catalog.estimateExerciseKcal(ex, opts);
+    }
+    return 0;
   }
 
   function startSession(mode) {
@@ -1186,6 +1329,8 @@
 
     if (mode === 'warmup') {
       player.exercises = catalog.WARMUP_STEPS;
+      player.sessionLog = [];
+      player.workoutMeta = null;
       player.totalSets = 1;
       player.phase = 'work';
       player.totalSeconds = player.exercises[0].durationSec;
@@ -1193,6 +1338,35 @@
     } else {
       player.exercises = workoutData.exercises.slice();
       player.totalSets = workoutData.setsPerExercise;
+      player.workoutMeta = {
+        level: state.level,
+        gender: profile.gender === 'female' ? 'female' : 'male',
+        goalId: state.goal,
+        stage: state.stage,
+        dayNumber: workoutData.dayNumber,
+        title: workoutData.title,
+        levelLabel: workoutData.lvlCfg.label,
+        plannedDurationMin: workoutData.estDurationMin,
+        plannedKcal: workoutData.estKcal
+      };
+      player.sessionLog = player.exercises.map((ex) => ({
+        id: ex.id,
+        name: ex.name,
+        isTimed: Boolean(ex.isTimed),
+        replacedFrom: null,
+        plannedSets: workoutData.setsPerExercise,
+        completedSets: 0,
+        completedSec: 0,
+        skipped: false,
+        kcalPlanned: calcExKcal(ex, {
+          level: state.level,
+          sets: workoutData.setsPerExercise,
+          gender: player.workoutMeta.gender,
+          goalId: state.goal,
+          stage: state.stage
+        }),
+        kcalEarned: 0
+      }));
       player.phase = 'prepare';
       player.totalSeconds = 20;
       player.secondsLeft = 20;
@@ -1278,6 +1452,32 @@
     }
 
     if (player.phase === 'work') {
+      const curEx = player.exercises[player.exIndex];
+      const log = player.sessionLog[player.exIndex];
+      if (curEx && log && player.workoutMeta) {
+        log.completedSets = Math.min(log.plannedSets, log.completedSets + 1);
+        if (curEx.isTimed) {
+          const elapsed = Math.max(1, (player.totalSeconds || 0) - Math.max(0, player.secondsLeft || 0));
+          log.completedSec += elapsed;
+          log.kcalEarned = calcExKcal(curEx, {
+            level: player.workoutMeta.level,
+            sets: log.completedSets,
+            completedSec: log.completedSec,
+            gender: player.workoutMeta.gender,
+            goalId: player.workoutMeta.goalId,
+            stage: player.workoutMeta.stage
+          });
+        } else {
+          log.kcalEarned = calcExKcal(curEx, {
+            level: player.workoutMeta.level,
+            sets: log.completedSets,
+            gender: player.workoutMeta.gender,
+            goalId: player.workoutMeta.goalId,
+            stage: player.workoutMeta.stage
+          });
+        }
+      }
+
       playSignal();
       const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
       const restDuration = Math.max(15, Math.round(state.settings.restSec * lvlCfg.restMultiplier));
@@ -1346,9 +1546,7 @@
     const primaryBtn = byId('btn-player-primary');
     const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
     const workSec = curEx.isTimed ? getExerciseWorkSeconds(curEx) : 0;
-    const workLabel = workSec
-      ? (workSec >= 60 ? `${Math.round(workSec / 60)} мин` : `${workSec} сек`)
-      : '';
+    const workLabel = workSec ? formatDurationLabel(workSec) : '';
 
     if (player.mode === 'warmup') {
       coachBox.classList.add('hidden');
@@ -1408,24 +1606,176 @@
     }
   }
 
-  function getPersonalizedFinishPhrase() {
+  function getPersonalizedFinishPhrase(summary) {
     const isFemale = profile.gender === 'female';
+    const genderKey = isFemale ? 'female' : 'male';
     const customPool = Array.isArray(profile.finishPhrases) && profile.finishPhrases.length > 0
       ? profile.finishPhrases
       : (isFemale ? FINISH_PHRASES_FEMALE : FINISH_PHRASES_MALE);
-    const raw = pickRandom(customPool);
     const userName = profile.userName || (isFemale ? 'Красавица' : 'Атлет');
+
+    if (summary && summary.allSkipped) {
+      return `${userName}, сегодня получилось заглянуть ненадолго — ничего страшного, главное не терять ритм!`;
+    }
+
+    let recentMap = {};
+    try {
+      recentMap = JSON.parse(localStorage.getItem(RECENT_FINISH_PHRASES_KEY) || '{}') || {};
+    } catch (_) {
+      recentMap = {};
+    }
+    const recent = Array.isArray(recentMap[genderKey]) ? recentMap[genderKey] : [];
+    const maxRecent = Math.min(15, Math.max(0, customPool.length - 1));
+    let candidates = [];
+    for (let i = 0; i < customPool.length; i++) {
+      if (!recent.includes(i)) candidates.push(i);
+    }
+    if (candidates.length === 0) {
+      candidates = customPool.map((_, i) => i);
+    }
+    const chosenIdx = candidates[Math.floor(Math.random() * candidates.length)];
+    recentMap[genderKey] = [...recent.filter((i) => i !== chosenIdx), chosenIdx].slice(-maxRecent);
+    try {
+      localStorage.setItem(RECENT_FINISH_PHRASES_KEY, JSON.stringify(recentMap));
+    } catch (_) {}
+
+    const raw = customPool[chosenIdx] || customPool[0] || '{name}, отличная тренировка!';
     return raw.replace(/\{name\}/g, userName);
+  }
+
+  function stopCompleteAnimations() {
+    if (completeConfettiRaf) {
+      cancelAnimationFrame(completeConfettiRaf);
+      completeConfettiRaf = null;
+    }
+    completeCountRafs.forEach((id) => cancelAnimationFrame(id));
+    completeCountRafs = [];
+    const canvas = byId('complete-confetti-canvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function animateCompleteNumber(el, target, formatFn, durationMs = 800) {
+    if (!el) return;
+    const endVal = Math.max(0, Math.round(Number(target) || 0));
+    if (endVal === 0 || prefersReducedMotion()) {
+      el.textContent = formatFn(endVal);
+      return;
+    }
+    const startTime = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatFn(Math.round(endVal * eased));
+      if (t < 1) {
+        completeCountRafs.push(requestAnimationFrame(tick));
+      } else {
+        el.textContent = formatFn(endVal);
+      }
+    };
+    el.textContent = formatFn(0);
+    completeCountRafs.push(requestAnimationFrame(tick));
+  }
+
+  function startCompleteConfetti() {
+    const canvas = byId('complete-confetti-canvas');
+    if (!canvas || prefersReducedMotion()) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const styles = getComputedStyle(document.documentElement);
+    const palette = [
+      styles.getPropertyValue('--accent-lime').trim() || '#C8FF00',
+      styles.getPropertyValue('--accent-coral').trim() || '#FF5A36',
+      styles.getPropertyValue('--text-primary').trim() || '#F5F7FA'
+    ];
+
+    const count = 46;
+    const originX = width / 2;
+    const originY = Math.min(height * 0.28, 220);
+    const particles = Array.from({ length: count }, (_, i) => {
+      const angle = (Math.random() * Math.PI * 1.35) - Math.PI * 1.175;
+      const speed = 3.2 + Math.random() * 6.8;
+      return {
+        x: originX + (Math.random() - 0.5) * 40,
+        y: originY,
+        vx: Math.cos(angle) * speed * (Math.random() > 0.5 ? 1 : 0.85),
+        vy: Math.sin(angle) * speed - Math.random() * 2.5,
+        size: 5 + Math.random() * 6,
+        color: palette[i % palette.length],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.22,
+        shape: i % 3 === 0 ? 'circle' : 'rect'
+      };
+    });
+
+    const startTime = performance.now();
+    const maxDuration = 2600;
+    const renderFrame = (now) => {
+      const elapsed = now - startTime;
+      if (elapsed > maxDuration) {
+        ctx.clearRect(0, 0, width, height);
+        completeConfettiRaf = null;
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+      const fade = elapsed > 1800 ? Math.max(0, 1 - (elapsed - 1800) / 800) : 1;
+
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.vx *= 0.985;
+        p.rot += p.vrot;
+
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size * 0.28, p.size, p.size * 0.56);
+        }
+        ctx.restore();
+      });
+
+      completeConfettiRaf = requestAnimationFrame(renderFrame);
+    };
+
+    completeConfettiRaf = requestAnimationFrame(renderFrame);
   }
 
   function openWorkoutCompleteOverlay(summary) {
     const overlay = byId('workout-complete-overlay');
     if (!overlay) return;
 
+    stopCompleteAnimations();
+
     const gp = getGuiltyPleasureConfig();
     const pieces = summary.kcal / gp.kcalPerUnit;
     const formattedPieces = pieces.toFixed(1).replace('.', ',');
-    const personalPhrase = getPersonalizedFinishPhrase();
+    const personalPhrase = getPersonalizedFinishPhrase(summary);
 
     byId('complete-stage-title').textContent = `Этап ${summary.stage} · День ${summary.dayNumber} закрыт`;
     byId('complete-stage-sub').textContent = summary.stageLeveledUp
@@ -1433,8 +1783,34 @@
       : `Прогресс этапа ${summary.stage}: ${summary.stageWorkoutsDone} из ${WORKOUTS_PER_STAGE} тренировок`;
 
     byId('complete-personal-phrase').textContent = personalPhrase;
-    byId('complete-kcal-val').textContent = `~${summary.kcal} ккал`;
-    byId('complete-duration-val').textContent = `~${summary.durationMin} мин`;
+    animateCompleteNumber(byId('complete-kcal-val'), summary.kcal, (v) => `~${v} ккал`, 850);
+    animateCompleteNumber(byId('complete-duration-val'), summary.durationMin, (v) => `~${v} мин`, 650);
+
+    const kcalSubEl = byId('complete-kcal-sub');
+    if (kcalSubEl) {
+      if (summary.skippedCount > 0 && summary.plannedKcal > summary.kcal) {
+        kcalSubEl.textContent = `из ~${summary.plannedKcal} ккал по плану`;
+        kcalSubEl.classList.remove('hidden');
+      } else {
+        kcalSubEl.textContent = '';
+        kcalSubEl.classList.add('hidden');
+      }
+    }
+
+    const skipNoteEl = byId('complete-skip-note');
+    if (skipNoteEl) {
+      if (summary.skippedCount > 0) {
+        const names = (summary.skippedNames || []).slice(0, 4).join(', ');
+        const tail = summary.skippedNames && summary.skippedNames.length > 4
+          ? ` и ещё ${summary.skippedNames.length - 4}`
+          : '';
+        skipNoteEl.textContent = `Выполнено ${summary.completedCount} из ${summary.totalCount} · Пропущено (${summary.skippedCount}): ${names}${tail}. За пропущенные подходы калории не начислены.`;
+        skipNoteEl.classList.remove('hidden');
+      } else {
+        skipNoteEl.textContent = '';
+        skipNoteEl.classList.add('hidden');
+      }
+    }
 
     renderGuiltyIcon(byId('complete-dessert-emoji'), gp);
     const dessertTextEl = byId('complete-dessert-text');
@@ -1442,28 +1818,100 @@
       dessertTextEl.textContent = `+${formattedPieces} ${gp.unitGenitive} в копилку`;
     }
 
+    const skipShareTail = summary.skippedCount > 0
+      ? ` (пропущено: ${summary.skippedCount})`
+      : '';
     lastWorkoutSummaryShareText =
-      `ТВОЙ РИТМ: Этап ${summary.stage} · День ${summary.dayNumber} закрыт! Сожгли ~${summary.kcal} ккал за ~${summary.durationMin} мин.`;
+      `ТВОЙ РИТМ: Этап ${summary.stage} · День ${summary.dayNumber} закрыт! Сожгли ~${summary.kcal} ккал за ~${summary.durationMin} мин${skipShareTail}.`;
 
+    overlay.classList.remove('is-animating');
     overlay.classList.remove('hidden');
+    // Перезапускаем CSS-анимацию при каждом открытии
+    void overlay.offsetWidth;
+    overlay.classList.add('is-animating');
+    startCompleteConfetti();
+  }
+
+  function buildSessionSummaryStats(data) {
+    const log = Array.isArray(player.sessionLog) ? player.sessionLog : [];
+    if (log.length === 0) {
+      return {
+        kcal: data.estKcal,
+        plannedKcal: data.estKcal,
+        durationMin: data.estDurationMin,
+        completedCount: data.exercises.length,
+        totalCount: data.exercises.length,
+        skippedCount: 0,
+        skippedNames: [],
+        swappedCount: 0,
+        allSkipped: false
+      };
+    }
+
+    const totalCount = log.length;
+    const totalPlannedSets = log.reduce((s, item) => s + (item.plannedSets || 0), 0);
+    const totalCompletedSets = log.reduce((s, item) => s + (item.completedSets || 0), 0);
+    const plannedKcal = Math.round(log.reduce((s, item) => s + (item.kcalPlanned || 0), 0));
+    const burnedKcal = Math.round(log.reduce((s, item) => s + (item.kcalEarned || 0), 0));
+    const skippedItems = log.filter((item) => item.skipped);
+    const skippedNames = skippedItems.map((item) => item.name);
+    const completedCount = log.filter((item) => item.completedSets > 0 && !item.skipped).length;
+    const swappedCount = log.filter((item) => Boolean(item.replacedFrom)).length;
+    const setRatio = totalPlannedSets > 0 ? totalCompletedSets / totalPlannedSets : 0;
+    const durationMin = totalCompletedSets === 0
+      ? 0
+      : Math.max(1, Math.round(data.estDurationMin * setRatio));
+
+    return {
+      kcal: burnedKcal,
+      plannedKcal: plannedKcal || data.estKcal,
+      durationMin,
+      completedCount,
+      totalCount,
+      skippedCount: skippedItems.length,
+      skippedNames,
+      swappedCount,
+      allSkipped: totalCompletedSets === 0
+    };
   }
 
   async function recordCompletedWorkout(customEntry, showCompleteScreen = false) {
     const data = getCurrentWorkoutData();
     const completedStage = state.stage;
     const completedDayNumber = data.dayNumber;
-    const burnedKcal = data.estKcal;
-    const durationMin = data.estDurationMin;
+    const stats = customEntry
+      ? {
+          kcal: Number(customEntry.kcal) || data.estKcal,
+          plannedKcal: Number(customEntry.plannedKcal || customEntry.kcal) || data.estKcal,
+          durationMin: Number(customEntry.durationMin) || data.estDurationMin,
+          completedCount: data.exercises.length,
+          totalCount: data.exercises.length,
+          skippedCount: 0,
+          skippedNames: [],
+          swappedCount: 0,
+          allSkipped: false
+        }
+      : buildSessionSummaryStats(data);
+    const burnedKcal = stats.kcal;
+    const durationMin = stats.durationMin;
 
-    state.history.push(customEntry || {
+    const historyEntry = customEntry || {
       date: todayIso(),
       hour: new Date().getHours(),
       title: data.title,
       stage: completedStage,
       level: data.lvlCfg.label,
       durationMin,
-      kcal: burnedKcal
-    });
+      kcal: burnedKcal,
+      plannedKcal: stats.plannedKcal,
+      completedCount: stats.completedCount,
+      totalCount: stats.totalCount,
+      skippedCount: stats.skippedCount,
+      skippedNames: stats.skippedNames,
+      swappedCount: stats.swappedCount
+    };
+
+    state.history.push(historyEntry);
 
     state.dayIndex = (state.dayIndex + 1) % 3;
 
@@ -1495,7 +1943,13 @@
         stage: completedStage,
         dayNumber: completedDayNumber,
         kcal: burnedKcal,
+        plannedKcal: stats.plannedKcal,
         durationMin,
+        completedCount: stats.completedCount,
+        totalCount: stats.totalCount,
+        skippedCount: stats.skippedCount,
+        skippedNames: stats.skippedNames,
+        allSkipped: stats.allSkipped,
         stageWorkoutsDone: stageLeveledUp ? WORKOUTS_PER_STAGE : state.stageWorkouts,
         stageLeveledUp,
         nextStage
@@ -1739,15 +2193,44 @@
 
   function openDayDetailModal(isoDate, records) {
     byId('modal-day-date').textContent = `Отчёт за ${isoDate}`;
-    byId('modal-day-body').innerHTML = records
-      .map((r) => `
-        <div class="modal-info-block">
-          <div class="modal-block-label">Этап ${r.stage || 1} · ${r.level || 'Опытный'}</div>
-          <div class="modal-block-text" style="font-weight:700; margin-bottom:4px;">${r.title}</div>
-          <div class="muted-hint">Длительность: ~${r.durationMin || 30} мин · Сожжено: <b>${r.kcal || 0} ккал</b></div>
-        </div>
-      `)
-      .join('');
+    const bodyEl = byId('modal-day-body');
+    bodyEl.innerHTML = '';
+    records.forEach((r) => {
+      const block = document.createElement('div');
+      block.className = 'modal-info-block';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'modal-block-label';
+      lbl.textContent = `Этап ${r.stage || 1} · ${r.level || 'Опытный'}`;
+
+      const title = document.createElement('div');
+      title.className = 'modal-block-text';
+      title.style.fontWeight = '700';
+      title.style.marginBottom = '4px';
+      title.textContent = r.title || 'Тренировка';
+
+      const meta = document.createElement('div');
+      meta.className = 'muted-hint';
+      const kcalTxt = `${r.kcal || 0} ккал`;
+      const planTail = r.plannedKcal && r.skippedCount > 0 ? ` (план ${r.plannedKcal})` : '';
+      meta.textContent = `Длительность: ~${r.durationMin || 0} мин · Сожжено: ${kcalTxt}${planTail}`;
+
+      block.appendChild(lbl);
+      block.appendChild(title);
+      block.appendChild(meta);
+
+      if (r.skippedCount > 0) {
+        const skipEl = document.createElement('div');
+        skipEl.className = 'day-skip-note';
+        const names = Array.isArray(r.skippedNames) && r.skippedNames.length > 0
+          ? r.skippedNames.join(', ')
+          : `${r.skippedCount} упр.`;
+        skipEl.textContent = `Пропущено (${r.skippedCount}): ${names}`;
+        block.appendChild(skipEl);
+      }
+
+      bodyEl.appendChild(block);
+    });
     byId('modal-day-detail').classList.remove('hidden');
   }
 
@@ -1958,6 +2441,9 @@
     byId('btn-start-workout').addEventListener('click', () => startSession('workout'));
 
     byId('btn-player-skip').addEventListener('click', () => {
+      if (player.mode === 'workout' && player.sessionLog[player.exIndex]) {
+        player.sessionLog[player.exIndex].skipped = true;
+      }
       if (player.exIndex + 1 < player.exercises.length) {
         player.exIndex += 1;
         player.setIndex = 1;
@@ -2001,7 +2487,12 @@
     const completeCloseBtn = byId('btn-complete-close');
     if (completeCloseBtn) {
       completeCloseBtn.addEventListener('click', () => {
-        byId('workout-complete-overlay').classList.add('hidden');
+        stopCompleteAnimations();
+        const ov = byId('workout-complete-overlay');
+        if (ov) {
+          ov.classList.remove('is-animating');
+          ov.classList.add('hidden');
+        }
       });
     }
 

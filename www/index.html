@@ -442,6 +442,7 @@
 
     <!-- ПОЛНОЭКРАННОЕ ИТОГОВОЕ ОКНО ПОСЛЕ ТРЕНИРОВКИ -->
     <div id="workout-complete-overlay" class="complete-overlay hidden">
+      <canvas id="complete-confetti-canvas" class="complete-confetti-canvas" aria-hidden="true"></canvas>
       <div class="complete-glow"></div>
       <div class="complete-inner">
         <div class="complete-top-badge">
@@ -461,12 +462,15 @@
           <div class="complete-stat-box">
             <span class="complete-stat-label">Сожгли</span>
             <span id="complete-kcal-val" class="complete-stat-value accent-text">~180 ккал</span>
+            <span id="complete-kcal-sub" class="complete-stat-sub hidden"></span>
           </div>
           <div class="complete-stat-box">
             <span class="complete-stat-label">Время в ритме</span>
             <span id="complete-duration-val" class="complete-stat-value">~28 мин</span>
           </div>
         </div>
+
+        <div id="complete-skip-note" class="complete-skip-note hidden"></div>
 
         <div class="complete-dessert-pill">
           <span id="complete-dessert-emoji">🔥</span>
