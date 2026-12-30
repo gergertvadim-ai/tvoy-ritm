@@ -34,7 +34,7 @@ export async function buildApp() {
       if (env.allowedOrigins.includes(origin) || (!env.isProd && origin.startsWith('http://localhost'))) {
         return cb(null, true);
       }
-      return cb(new Error('Origin not allowed by CORS'), false);
+      return cb(null, false);
     },
     credentials: true
   });

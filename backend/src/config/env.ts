@@ -13,9 +13,14 @@ export const env = {
   isProd: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT || 3000),
   host: process.env.HOST || '0.0.0.0',
-  allowedOrigins: parseList(
-    process.env.ALLOWED_ORIGINS ||
-      'https://tvoy-ritm.netlify.app,https://gergertvadim-ai.github.io,capacitor://localhost,http://localhost'
+  allowedOrigins: Array.from(
+    new Set([
+      ...parseList(
+        process.env.ALLOWED_ORIGINS ||
+          'https://tvoy-ritm.netlify.app,https://gergertvadim-ai.github.io,capacitor://localhost,http://localhost'
+      ),
+      'https://gergertvadim-ai.github.io'
+    ])
   ),
   databaseUrl:
     process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/tvoy_ritm',
