@@ -404,6 +404,14 @@
 
           <div class="setting-row">
             <div>
+              <div class="setting-name">Инвентарь и фильтр движений</div>
+              <div class="setting-desc">Измени без повторного прохождения мастера</div>
+            </div>
+            <button id="btn-settings-quick-gear" type="button" class="btn-ghost-sm">Настроить</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
               <div class="setting-name">Любимая «вкусняшка»</div>
               <div class="setting-desc">Для расчёта вкусного эквивалента калорий</div>
             </div>
@@ -873,6 +881,42 @@
           <button id="btn-save-custom-guilty" type="button" class="btn-primary btn-full mt-14">Сохранить мою вкусняшку</button>
           <p id="guilty-custom-feedback" class="setting-desc" style="margin-top:8px; text-align:center;"></p>
         </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА БЫСТРОГО РЕДАКТИРОВАНИЯ ИНВЕНТАРЯ И ФИЛЬТРА ДВИЖЕНИЙ -->
+    <div id="modal-quick-gear" class="modal-backdrop hidden">
+      <div class="modal-card guilty-modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">Инвентарь и фильтр движений</h3>
+          <button class="modal-close" data-close-modal="modal-quick-gear" type="button">✕</button>
+        </div>
+        <div class="modal-block-label mb-10">Инвентарь дома</div>
+        <div id="quick-inventory-selector" class="onb-chip-grid mb-12">
+          <button type="button" class="onb-chip" data-gear="bodyweight">Без инвентаря</button>
+          <button type="button" class="onb-chip" data-gear="dumbbells_3_10">Гантели (3–10 кг)</button>
+          <button type="button" class="onb-chip" data-gear="barbell">Штанга / гриф</button>
+          <button type="button" class="onb-chip" data-gear="kettlebell">Гиря</button>
+          <button type="button" class="onb-chip" data-gear="pullup_bar">Турник</button>
+          <button type="button" class="onb-chip" data-gear="bench_chair">Стул / скамья</button>
+          <button type="button" class="onb-chip" data-gear="band">Фитнес-резинка</button>
+          <button type="button" class="onb-chip" data-gear="long_band">Длинная петля</button>
+          <button type="button" class="onb-chip" data-gear="jump_rope">Скакалка</button>
+          <button type="button" class="onb-chip" data-gear="ab_wheel">Ролик для пресса</button>
+          <button type="button" class="onb-chip" data-gear="fitball">Фитбол</button>
+          <button type="button" class="onb-chip" data-gear="ankle_weights_1">Утяжелители 1 кг</button>
+        </div>
+        <div class="modal-block-label mb-10">Фильтр движений (что исключить)</div>
+        <div id="quick-contra-selector" class="onb-chip-grid mb-12">
+          <button type="button" class="onb-chip" data-contra="none">Без ограничений</button>
+          <button type="button" class="onb-chip" data-contra="no_back_pain">Без осевой нагрузки</button>
+          <button type="button" class="onb-chip" data-contra="no_knees">Без глубоких приседаний</button>
+          <button type="button" class="onb-chip" data-contra="no_cardio_jumps">Без прыжков</button>
+          <button type="button" class="onb-chip" data-contra="no_wrists">Без планок на ладонях</button>
+          <button type="button" class="onb-chip" data-contra="no_shoulders">Без жимов над головой</button>
+          <button type="button" class="onb-chip" data-contra="no_neck">Без нагрузки на шею</button>
+        </div>
+        <button id="btn-save-quick-gear" type="button" class="btn-primary btn-full">Сохранить и пересобрать тренировку</button>
       </div>
     </div>
 

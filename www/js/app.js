@@ -1426,7 +1426,9 @@
             <div class="ach-level-fill" style="width:${ach.pct}%;"></div>
           </div>
           <div class="ach-level-meta">${ach.metaLabel}</div>
-        ` : ''}
+        ` : (!ach.unlocked && ach.progressLabel ? `
+          <div class="ach-level-meta">${String(ach.progressLabel).replace('Выполнено: ', '').replace(' тренировок', '')}</div>
+        ` : '')}
       </button>
     `).join('');
 
@@ -2088,6 +2090,21 @@
     byId('complete-stage-sub').textContent = summary.stageLeveledUp
       ? `🎉 Этап ${summary.stage} пройден на 100%! Открыт Этап ${summary.nextStage}.`
       : `Прогресс этапа ${summary.stage}: ${summary.stageWorkoutsDone} из ${WORKOUTS_PER_STAGE} тренировок`;
+
+    const nextHintEl = byId('complete-next-hint');
+    if (nextHintEl) {
+      const nextData = getCurrentWorkoutData();
+      const done = Array.isArray(state.history) ? state.history.length : 0;
+      const sub = state.subscription || {};
+      const isPaid = sub.planId === 'lifetime' || sub.status === 'active';
+      const trialPart = isPaid
+        ? ''
+        : (done < FREE_TRIAL_WORKOUTS
+            ? ` · Бесплатно осталось: ${FREE_TRIAL_WORKOUTS - done} из ${FREE_TRIAL_WORKOUTS}`
+            : ' · Бесплатные 3 тренировки использованы');
+      nextHintEl.textContent = `Дальше по плану: ${nextData.title}${trialPart}`;
+      nextHintEl.classList.remove('hidden');
+    }
 
     byId('complete-personal-phrase').textContent = personalPhrase;
     animateCompleteNumber(byId('complete-kcal-val'), summary.kcal, (v) => `~${v} ккал`, 850);
@@ -3532,6 +3549,72 @@
           kcalPerUnit: Math.round(kcal),
           unitGenitive: name.slice(0, 40).toLowerCase()
         });
+      });
+    }
+
+    // БЫСТРОЕ РЕДАКТИРОВАНИЕ ИНВЕНТАРЯ И ФИЛЬТРА ДВИЖЕНИЙ В НАСТРОЙКАХ
+    const quickGearBtn = byId('btn-settings-quick-gear');
+    const quickGearModal = byId('modal-quick-gear');
+    const saveQuickGearBtn = byId('btn-save-quick-gear');
+    if (quickGearBtn && quickGearModal) {
+      quickGearBtn.addEventListener('click', () => {
+        const curInv = new Set(Array.isArray(profile.inventory) && profile.inventory.length ? profile.inventory : ['bodyweight']);
+        quickGearModal.querySelectorAll('#quick-inventory-selector .onb-chip').forEach((chip) => {
+          chip.classList.toggle('active', curInv.has(chip.dataset.gear));
+        });
+        const curContra = new Set(Array.isArray(profile.contraindications) ? profile.contraindications.filter((x) => x && x !== 'none') : []);
+        quickGearModal.querySelectorAll('#quick-contra-selector .onb-chip').forEach((chip) => {
+          const id = chip.dataset.contra;
+          chip.classList.toggle('active', id === 'none' ? curContra.size === 0 : curContra.has(id));
+        });
+        quickGearModal.classList.remove('hidden');
+      });
+
+      quickGearModal.addEventListener('click', (e) => {
+        const invChip = e.target.closest('#quick-inventory-selector .onb-chip');
+        if (invChip) {
+          invChip.classList.toggle('active');
+          const activeCount = quickGearModal.querySelectorAll('#quick-inventory-selector .onb-chip.active').length;
+          if (activeCount === 0) invChip.classList.add('active');
+          return;
+        }
+        const contraChip = e.target.closest('#quick-contra-selector .onb-chip');
+        if (contraChip) {
+          const id = contraChip.dataset.contra;
+          if (id === 'none') {
+            quickGearModal.querySelectorAll('#quick-contra-selector .onb-chip').forEach((c) => c.classList.toggle('active', c.dataset.contra === 'none'));
+          } else {
+            contraChip.classList.toggle('active');
+            const noneBtn = quickGearModal.querySelector('#quick-contra-selector .onb-chip[data-contra="none"]');
+            const anyOther = quickGearModal.querySelectorAll('#quick-contra-selector .onb-chip.active:not([data-contra="none"])').length > 0;
+            if (noneBtn) noneBtn.classList.toggle('active', !anyOther);
+          }
+        }
+      });
+    }
+    if (saveQuickGearBtn && quickGearModal) {
+      saveQuickGearBtn.addEventListener('click', async () => {
+        const nextInv = Array.from(quickGearModal.querySelectorAll('#quick-inventory-selector .onb-chip.active')).map((c) => c.dataset.gear).filter(Boolean);
+        const nextContra = Array.from(quickGearModal.querySelectorAll('#quick-contra-selector .onb-chip.active'))
+          .map((c) => c.dataset.contra)
+          .filter((x) => x && x !== 'none');
+        profile.inventory = nextInv.length > 0 ? nextInv : ['bodyweight'];
+        profile.contraindications = nextContra;
+        state.userProfile = {
+          ...(state.userProfile || {}),
+          inventory: profile.inventory.slice(),
+          contraindications: nextContra.slice()
+        };
+        quickGearModal.classList.add('hidden');
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        renderAll();
+        if (window.RitmApi && window.RitmApi.isConfigured() && window.RitmApi.getSession()) {
+          window.RitmApi.patchProfile({
+            inventory: profile.inventory,
+            excludedModes: nextContra
+          }).catch(() => {});
+        }
+        setFeedback('Инвентарь и фильтр движений обновлены — тренировка пересобрана.');
       });
     }
 
