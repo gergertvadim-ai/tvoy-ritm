@@ -923,6 +923,9 @@
     if (!apiClient || !apiClient.getSession()) return;
     if (bootProfile) {
       if (Number(bootProfile.stage) >= 1 && Number(bootProfile.stage) <= 3) state.stage = Number(bootProfile.stage);
+      if (bootProfile.onboarding_done === true && Array.isArray(state.history) && state.history.length > 0) {
+        state.onboardingCompleted = true;
+      }
       if (bootProfile.stage_workouts !== undefined && bootProfile.stage_workouts !== null && Number.isFinite(Number(bootProfile.stage_workouts))) {
         state.stageWorkouts = Number(bootProfile.stage_workouts) % WORKOUTS_PER_STAGE;
       }
@@ -1064,7 +1067,10 @@
       `ЭТАП ${state.stage} ИЗ 3 · ${data.goal.shortLabel.toUpperCase()} · ${data.lvlCfg.label.toUpperCase()}`;
     byId('workout-title').textContent = data.title;
 
-    const doneInStage = Math.min(WORKOUTS_PER_STAGE, state.stageWorkouts || 0);
+    const inStage = Array.isArray(state.history)
+      ? state.history.filter((w) => (Number(w.stage) || 1) === (Number(state.stage) || 1)).length % WORKOUTS_PER_STAGE
+      : 0;
+    const doneInStage = Math.min(WORKOUTS_PER_STAGE, Number(state.stageWorkouts) > 0 ? Number(state.stageWorkouts) : inStage);
     const stagePct = Math.round((doneInStage / WORKOUTS_PER_STAGE) * 100);
     const progressTextEl = byId('workout-stage-progress-text');
     const progressPctEl = byId('workout-stage-progress-pct');
@@ -2466,7 +2472,10 @@
   function renderSettings() {
     const goalCfg = catalog.GOALS[state.goal] || catalog.GOALS.toning;
     const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
-    const doneInStage = Math.min(WORKOUTS_PER_STAGE, state.stageWorkouts || 0);
+    const inStage = Array.isArray(state.history)
+      ? state.history.filter((w) => (Number(w.stage) || 1) === (Number(state.stage) || 1)).length % WORKOUTS_PER_STAGE
+      : 0;
+    const doneInStage = Math.min(WORKOUTS_PER_STAGE, Number(state.stageWorkouts) > 0 ? Number(state.stageWorkouts) : inStage);
     const statusEl = byId('settings-current-program-status');
     if (statusEl) {
       statusEl.textContent =
@@ -2659,7 +2668,12 @@
             guiltyPleasure: profile.guiltyPleasure ? { ...profile.guiltyPleasure } : undefined
           };
 
-          applyGoalAndLevel(tempOnboarding.goal, tempOnboarding.level, true);
+          const hasHistory = Array.isArray(state.history) && state.history.length > 0;
+          applyGoalAndLevel(tempOnboarding.goal, tempOnboarding.level, !hasHistory);
+          if (hasHistory && !(Number(state.stageWorkouts) > 0)) {
+            const inStage = state.history.filter((w) => (Number(w.stage) || 1) === (Number(state.stage) || 1)).length;
+            state.stageWorkouts = inStage % WORKOUTS_PER_STAGE;
+          }
           state.onboardingCompleted = true;
 
           // Отправляем онбординг в российский бэкенд, если пользователь вошёл
