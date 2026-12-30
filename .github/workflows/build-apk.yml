@@ -53,6 +53,7 @@ jobs:
             cp "android/app/src/main/res/$dir/ic_launcher.png" "android/app/src/main/res/$dir/ic_launcher_round.png"
             cp "android/app/src/main/res/$dir/ic_launcher.png" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
           done
+          rsvg-convert -w 512 -h 512 www/icons/app-icon.svg -o "$RUNNER_TEMP/rustore-icon-512.png"
 
       - name: Decode release keystore (if GitHub Secrets configured)
         id: keystore
@@ -81,6 +82,12 @@ jobs:
             echo "WARNING: Release keystore secrets not set yet — building debug APK fallback."
             ./gradlew assembleDebug
           fi
+
+      - name: Upload RuStore Icon 512x512 PNG
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustore-icon-512
+          path: ${{ runner.temp }}/rustore-icon-512.png
 
       - name: Upload Signed Release APK
         if: steps.keystore.outputs.signed == 'true'
