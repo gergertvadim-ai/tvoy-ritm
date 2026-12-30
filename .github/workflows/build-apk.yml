@@ -30,6 +30,9 @@ jobs:
       - name: Install Capacitor dependencies
         run: npm ci
 
+      - name: Exclude web-only admin panel from Android APK/AAB
+        run: rm -rf www/admin
+
       - name: Sync web assets to Android
         run: |
           chmod +x node_modules/.bin/*

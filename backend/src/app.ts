@@ -7,6 +7,9 @@ import { registerAuthRoutes } from './modules/auth.routes.js';
 import { registerAccountRoutes } from './modules/account.routes.js';
 import { registerWorkoutRoutes } from './modules/workouts.routes.js';
 import { registerBillingAndLegalRoutes } from './modules/billing.routes.js';
+import { registerAdminRoutes } from './modules/admin.routes.js';
+import { recordRequestMetric } from './lib/alerts.js';
+import { pool } from './db/pool.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -41,11 +44,33 @@ export async function buildApp() {
     timeWindow: '1 minute'
   });
 
-  app.get('/health', async () => ({
-    status: 'ok',
-    service: 'tvoy-ritm-backend',
-    timestamp: new Date().toISOString()
-  }));
+  app.addHook('onResponse', async (req, reply) => {
+    if (req.url.split('?')[0] === '/health') return;
+    const elapsed = typeof reply.elapsedTime === 'number' ? reply.elapsedTime : 0;
+    recordRequestMetric(reply.statusCode, elapsed);
+  });
+
+  app.get('/health', async (_req, reply) => {
+    const started = Date.now();
+    try {
+      await pool.query('SELECT 1');
+      return reply.send({
+        status: 'ok',
+        db: 'ok',
+        dbLatencyMs: Date.now() - started,
+        service: 'tvoy-ritm-backend',
+        timestamp: new Date().toISOString()
+      });
+    } catch (_) {
+      return reply.code(503).send({
+        status: 'degraded',
+        db: 'error',
+        dbLatencyMs: Date.now() - started,
+        service: 'tvoy-ritm-backend',
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
 
   // Российский HTTPS-мост для возврата из VK ID обратно в Android-приложение (без Netlify!)
   app.get('/auth/vk', async (req, reply) => {
@@ -95,6 +120,7 @@ export async function buildApp() {
       await registerAccountRoutes(api);
       await registerWorkoutRoutes(api);
       await registerBillingAndLegalRoutes(api);
+      await registerAdminRoutes(api);
     },
     { prefix: '/api/v1' }
   );

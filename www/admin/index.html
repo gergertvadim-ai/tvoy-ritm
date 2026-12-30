@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://tvoy-ritm-api-vadim998877.msk1.amvera.tech; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:;" />
+  <title>ТВОЙ РИТМ — Панель владельца</title>
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --card: #141821;
+      --card-2: #1A202C;
+      --border: #252D3D;
+      --text: #F5F7FA;
+      --muted: #9AA4B2;
+      --lime: #C8FF00;
+      --coral: #FF5A36;
+      --ok: #38E58C;
+      --warn: #FFB86C;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+    }
+    .brand {
+      color: var(--lime);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    h2 { margin: 0; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+    .field label { font-size: 13px; color: var(--muted); }
+    input[type="email"], input[type="password"], input[type="search"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--lime); }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary { background: var(--lime); color: #0B0D10; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(255,90,54,.16); color: var(--coral); border: 1px solid rgba(255,90,54,.4); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn-full { width: 100%; padding: 13px; font-size: 15px; margin-top: 18px; }
+    .err { color: var(--coral); font-size: 13px; margin-top: 10px; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill-group { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 3px; }
+    .pill-group button {
+      background: transparent; color: var(--muted); border: 0; border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill-group button.active { background: var(--lime); color: #0B0D10; }
+
+    .banner {
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .banner.is-ok { border-color: rgba(56,229,140,.35); background: rgba(56,229,140,.08); }
+    .banner.is-alert { border-color: rgba(255,90,54,.55); background: rgba(255,90,54,.12); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 25px; font-weight: 800; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .accent { color: var(--lime); }
+    .coral { color: var(--coral); }
+    .green { color: var(--ok); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .chart-box { width: 100%; height: 190px; }
+    .chart-svg { width: 100%; height: 190px; display: block; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .b-ok { background: rgba(56,229,140,.16); color: var(--ok); }
+    .b-warn { background: rgba(255,184,108,.16); color: var(--warn); }
+    .b-muted { background: var(--card-2); color: var(--muted); }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: nowrap; }
+    .tip-box {
+      background: var(--card-2);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    code { color: var(--lime); background: rgba(200,255,0,.08); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <!-- ЭКРАН ВХОДА -->
+  <section id="login-view" class="login-wrap">
+    <form id="login-form" class="login-card">
+      <div class="brand">ТВОЙ РИТМ · ПАНЕЛЬ</div>
+      <h1>Вход в панель управления</h1>
+      <p class="muted">Доступ открыт только для администратора приложения.</p>
+      <div class="field">
+        <label for="inp-email">Email</label>
+        <input id="inp-email" type="email" autocomplete="username" required placeholder="Введите email" />
+      </div>
+      <div class="field">
+        <label for="inp-pass">Пароль</label>
+        <input id="inp-pass" type="password" autocomplete="current-password" required />
+      </div>
+      <button id="btn-login" class="btn btn-primary btn-full" type="submit">Войти</button>
+      <div id="login-err" class="err hidden"></div>
+    </form>
+  </section>
+
+  <!-- ОСНОВНОЙ ДАШБОРД -->
+  <main id="dash-view" class="container hidden">
+    <header class="topbar">
+      <div>
+        <div class="brand">ТВОЙ РИТМ · МОНИТОРИНГ</div>
+        <h1>Статистика и доступность сервера</h1>
+      </div>
+      <div class="topbar-actions">
+        <div class="pill-group" role="group" aria-label="Период графиков">
+          <button type="button" data-days="7" class="active">7 дней</button>
+          <button type="button" data-days="30">30 дней</button>
+        </div>
+        <button id="btn-refresh" class="btn btn-secondary" type="button">↻ Обновить</button>
+        <button id="btn-test-alert" class="btn btn-secondary" type="button">✉ Проверить почту</button>
+        <button id="btn-logout" class="btn btn-danger" type="button">Выйти</button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="banner is-ok">
+      <span id="status-text">Проверяем состояние сервера…</span>
+      <span id="status-meta" class="muted"></span>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Всего пользователей</div>
+        <div id="kpi-total-users" class="kpi-value">—</div>
+        <div id="kpi-new-users" class="kpi-sub">За период: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Тренировки (всё время)</div>
+        <div id="kpi-workouts" class="kpi-value accent">—</div>
+        <div class="kpi-sub">Завершённые занятия</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Активные подписки</div>
+        <div id="kpi-pro" class="kpi-value green">—</div>
+        <div id="kpi-paid-count" class="kpi-sub">Подтв. оплат: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Выручка (всё время)</div>
+        <div id="kpi-revenue" class="kpi-value accent">—</div>
+        <div id="kpi-yk-status" class="kpi-sub">Оплата ЮKassa: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">База данных (РФ)</div>
+        <div id="kpi-db" class="kpi-value">—</div>
+        <div id="kpi-db-lat" class="kpi-sub">Ответ: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Нагрузка сервера</div>
+        <div id="kpi-rss" class="kpi-value">—</div>
+        <div id="kpi-alerts" class="kpi-sub">Почта уведомлений: —</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Пользователи и тренировки</h2>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--lime)"></i>Тренировки</span>
+            <span><i class="dot" style="background:#5CA8FF"></i>Новые люди</span>
+          </div>
+        </div>
+        <div class="chart-box"><svg id="chart-activity" class="chart-svg" aria-label="График активности"></svg></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Выручка по дням (₽)</h2>
+          <div class="legend"><span><i class="dot" style="background:var(--ok)"></i>Подтверждённые оплаты</span></div>
+        </div>
+        <div class="chart-box"><svg id="chart-revenue" class="chart-svg" aria-label="График выручки"></svg></div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Скорость ответа базы данных (мс)</h2>
+          <div class="legend"><span><i class="dot" style="background:var(--lime)"></i>Чем ниже — тем быстрее</span></div>
+        </div>
+        <div class="chart-box"><svg id="chart-latency" class="chart-svg" aria-label="График задержки БД"></svg></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Сбои сервера за 24 часа (шт.)</h2>
+          <div class="legend"><span><i class="dot" style="background:var(--coral)"></i>В идеале — 0</span></div>
+        </div>
+        <div class="chart-box"><svg id="chart-errors" class="chart-svg" aria-label="График сбоев"></svg></div>
+      </div>
+    </section>
+
+    <p id="health-caption" class="muted" style="margin:-6px 0 18px;"></p>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Пользователи и выдача доступа</h2>
+        <div style="display:flex;gap:8px;width:100%;max-width:340px;">
+          <input id="inp-user-search" type="search" placeholder="Поиск по email или имени…" />
+          <button id="btn-user-search" class="btn btn-secondary" type="button">Найти</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Имя</th>
+              <th>Тариф</th>
+              <th>Трен.</th>
+              <th>Регистрация</th>
+              <th>Выдать доступ</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Последние платежи</h2>
+        <span class="muted">Статус оплат ЮKassa</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Email</th>
+              <th>Сервис</th>
+              <th>Тариф</th>
+              <th>Сумма</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody id="payments-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tip-box">
+      <strong>Внешняя проверка (если сервер полностью выключится):</strong>
+      подключите бесплатный <strong>UptimeRobot</strong> (2 минуты), добавьте проверку адреса
+      <code>https://tvoy-ritm-api-vadim998877.msk1.amvera.tech/health</code>
+      (раз в 5 минут) и укажите вашу почту для уведомлений — письмо придёт
+      <strong>только если сервер перестанет отвечать</strong> и когда снова заработает.
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const API_BASE = 'https://tvoy-ritm-api-vadim998877.msk1.amvera.tech';
+      const TOKEN_KEY = 'tvoy_ritm_admin_token_v1';
+      let currentDays = 7;
+      let refreshTimer = null;
+      let lastOverview = null;
+      let lastHealth = null;
+
+      const PLAN_LABELS = {
+        trial: 'Пробный',
+        monthly_299: 'Месяц (299 ₽)',
+        yearly_1490: 'Год (1 490 ₽)',
+        lifetime: 'Навсегда'
+      };
+      const PROVIDER_LABELS = {
+        yookassa: 'ЮKassa',
+        rustore: 'RuStore',
+        system: 'Вручную'
+      };
+
+      const byId = (id) => document.getElementById(id);
+      const esc = (s) => String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+      function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+      function setToken(t) { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); }
+
+      async function api(path, opts = {}) {
+        const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+        const token = getToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(`${API_BASE}${path}`, {
+          ...opts,
+          headers,
+          body: opts.body ? JSON.stringify(opts.body) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(data.message || data.error || `HTTP ${res.status}`);
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function fmtDay(isoDay) {
+        if (!isoDay || isoDay.length < 10) return isoDay || '';
+        return `${isoDay.slice(8, 10)}.${isoDay.slice(5, 7)}`;
+      }
+
+      function drawChart(svgId, labels, seriesList, emptyText = 'Пока нет данных') {
+        const svg = byId(svgId);
+        if (!svg) return;
+        const rect = svg.parentElement.getBoundingClientRect();
+        const vbW = Math.max(280, Math.round(rect.width || 480));
+        const vbH = 190;
+        svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
+
+        const hasData = labels.length > 0 && seriesList.some((s) => s.values.length > 0);
+        if (!hasData) {
+          svg.innerHTML = `<text x="${vbW / 2}" y="${vbH / 2}" fill="#7E899B" font-size="13" text-anchor="middle">${esc(emptyText)}</text>`;
+          return;
+        }
+
+        const allVals = seriesList.flatMap((s) => s.values);
+        const rawMax = Math.max(0, ...allVals);
+        const maxVal = rawMax === 0 ? 1 : rawMax;
+        const padL = maxVal >= 10000 ? 54 : (maxVal >= 1000 ? 46 : 36);
+        const padR = 14, padT = 18, padB = 28;
+        const plotW = vbW - padL - padR;
+        const plotH = vbH - padT - padB;
+        const count = labels.length;
+        const xAt = (i) => count === 1 ? padL + plotW / 2 : padL + (i / (count - 1)) * plotW;
+        const yAt = (v) => padT + plotH - (Math.max(0, v) / maxVal) * plotH;
+
+        let html = '';
+        const ticks = rawMax <= 1 ? [0, 1] : rawMax === 2 ? [0, 1, 2] : [0, Math.round(rawMax / 2), rawMax];
+        ticks.forEach((tv) => {
+          const y = yAt(tv);
+          html += `<line x1="${padL}" y1="${y}" x2="${vbW - padR}" y2="${y}" stroke="#252D3D" stroke-dasharray="3,4"/>`;
+          html += `<text x="${padL - 7}" y="${y + 4}" fill="#7E899B" font-size="11" text-anchor="end">${tv}</text>`;
+        });
+
+        const maxLabels = vbW < 380 ? 4 : 7;
+        const stepLabel = Math.max(1, Math.ceil(count / maxLabels));
+        labels.forEach((lbl, i) => {
+          const isLast = i === count - 1;
+          const tooCloseToLast = !isLast && (count - 1 - i) < Math.max(1, Math.ceil(stepLabel * 0.6));
+          if ((i % stepLabel === 0 && !tooCloseToLast) || isLast) {
+            html += `<text x="${xAt(i)}" y="${vbH - 8}" fill="#7E899B" font-size="11" text-anchor="middle">${esc(lbl)}</text>`;
+          }
+        });
+
+        seriesList.forEach((s) => {
+          if (!s.values.length) return;
+          if (s.type === 'bar') {
+            const bw = Math.max(2, Math.min(24, (plotW / Math.max(1, count)) * 0.6));
+            s.values.forEach((v, i) => {
+              const x = xAt(i) - bw / 2;
+              const y = yAt(v);
+              const h = Math.max(0, padT + plotH - y);
+              if (h > 0) html += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${s.color}" opacity="0.9"/>`;
+            });
+          } else {
+            if (s.values.length > 1) {
+              const pts = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+              if (s.fill) {
+                const areaPts = `${xAt(0).toFixed(1)},${padT + plotH} ${pts} ${xAt(s.values.length - 1).toFixed(1)},${padT + plotH}`;
+                html += `<polygon points="${areaPts}" fill="${s.fill}"/>`;
+              }
+              html += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+            }
+            s.values.forEach((v, i) => {
+              if (s.values.length <= 32 || v > 0) {
+                html += `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(v).toFixed(1)}" r="${s.values.length === 1 ? 5 : 3}" fill="${s.color}"/>`;
+              }
+            });
+            if (s.values.length === 1) {
+              html += `<text x="${xAt(0)}" y="${Math.max(14, yAt(s.values[0]) - 10)}" fill="${s.color}" font-size="12" font-weight="700" text-anchor="middle">${s.values[0]}</text>`;
+            }
+          }
+        });
+
+        svg.innerHTML = html;
+      }
+
+      function renderCharts() {
+        if (!lastOverview || !lastHealth) return;
+        const uSeries = (lastOverview.series && lastOverview.series.users) || [];
+        const wSeries = (lastOverview.series && lastOverview.series.workouts) || [];
+        const rSeries = (lastOverview.series && lastOverview.series.revenue) || [];
+        drawChart(
+          'chart-activity',
+          wSeries.map((d) => fmtDay(d.day)),
+          [
+            { color: '#C8FF00', fill: 'rgba(200,255,0,0.12)', values: wSeries.map((d) => d.value) },
+            { color: '#5CA8FF', values: uSeries.map((d) => d.value) }
+          ]
+        );
+        drawChart(
+          'chart-revenue',
+          rSeries.map((d) => fmtDay(d.day)),
+          [{ type: 'bar', color: '#38E58C', values: rSeries.map((d) => d.value) }]
+        );
+
+        const samples = lastHealth.samples || [];
+        const hLabels = samples.map((s) => {
+          const d = new Date(s.checkedAt);
+          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        });
+        drawChart(
+          'chart-latency',
+          hLabels,
+          [{ color: '#C8FF00', fill: 'rgba(200,255,0,0.10)', values: samples.map((s) => s.dbLatencyMs) }],
+          'Собираем первые замеры…'
+        );
+        drawChart(
+          'chart-errors',
+          hLabels,
+          [{ type: 'bar', color: '#FF5A36', values: samples.map((s) => s.errors5xx) }],
+          'Сбоев пока не зафиксировано'
+        );
+      }
+
+      async function loadAll() {
+        try {
+          const [overview, health] = await Promise.all([
+            api(`/api/v1/admin/overview?days=${currentDays}`),
+            api('/api/v1/admin/health-history?hours=24')
+          ]);
+          lastOverview = overview;
+          lastHealth = health;
+
+          const k = overview.kpis || {};
+          const sys = overview.system || {};
+
+          byId('kpi-total-users').textContent = k.totalUsers ?? 0;
+          byId('kpi-new-users').textContent = `Новых за ${overview.days} дн.: ${k.newUsers ?? 0}`;
+          byId('kpi-workouts').textContent = k.totalWorkouts ?? 0;
+          byId('kpi-pro').textContent = k.activePro ?? 0;
+          byId('kpi-paid-count').textContent = `Подтв. оплат: ${k.paidCount ?? 0}`;
+          byId('kpi-revenue').textContent = `${Number(k.revenueRub || 0).toLocaleString('ru-RU')} ₽`;
+          byId('kpi-yk-status').textContent = sys.yookassaConfigured ? 'Оплата ЮKassa: включена' : 'Оплата ЮKassa: ждёт ключей';
+          byId('kpi-db').textContent = sys.dbOk ? 'Работает' : 'Сбой';
+          byId('kpi-db').className = `kpi-value ${sys.dbOk ? 'green' : 'coral'}`;
+          byId('kpi-db-lat').textContent = `Ответ: ${sys.dbLatencyMs ?? 0} мс`;
+          byId('kpi-rss').textContent = `${sys.rssMb ?? 0} МБ`;
+          byId('kpi-alerts').textContent = sys.smtpConfigured ? 'Почта уведомлений: включена' : 'Почта уведомлений: выключена';
+
+          const banner = byId('status-banner');
+          const hasIssue = !sys.dbOk || (sys.errors5xxLastWindow || 0) >= 5;
+          banner.classList.toggle('is-ok', !hasIssue);
+          banner.classList.toggle('is-alert', hasIssue);
+          byId('status-text').textContent = hasIssue
+            ? '⚠️ Обнаружен сбой! Проверьте базу данных или хостинг Amvera.'
+            : '✅ Сервер и база данных работают штатно.';
+          const upH = Math.floor((sys.uptimeSec || 0) / 3600);
+          const upM = Math.floor(((sys.uptimeSec || 0) % 3600) / 60);
+          byId('status-meta').textContent = `Без перезапуска: ${upH} ч ${upM} мин · Сбоев за 5 мин: ${sys.errors5xxLastWindow || 0}`;
+
+          renderCharts();
+          const samples = health.samples || [];
+          const downCount = samples.filter((s) => !s.dbOk).length;
+          const totalErr = samples.reduce((sum, s) => sum + (s.errors5xx || 0), 0);
+          byId('health-caption').textContent =
+            `Замеров за 24 ч: ${samples.length} · Сбоев базы: ${downCount} · Сбоев сервера: ${totalErr}`;
+
+          await Promise.all([loadUsers(byId('inp-user-search').value.trim()), loadPayments()]);
+        } catch (err) {
+          if (err.status === 401 || err.status === 403) {
+            setToken('');
+            showLogin(err.status === 403 ? 'Доступ запрещён для этого аккаунта.' : 'Сессия истекла, войдите снова.');
+            return;
+          }
+          byId('status-banner').className = 'banner is-alert';
+          byId('status-text').textContent = `⚠️ Не удалось загрузить данные: ${err.message}`;
+        }
+      }
+
+      async function loadUsers(q = '') {
+        const res = await api(`/api/v1/admin/users?q=${encodeURIComponent(q)}&limit=30`);
+        const tbody = byId('users-tbody');
+        const rows = res.users || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="muted">Пользователи не найдены</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((u) => {
+          const badgeClass = u.planId === 'trial' ? 'b-muted' : 'b-ok';
+          const planName = PLAN_LABELS[u.planId] || u.planId;
+          const exp = u.expiresAt ? ` до ${fmtDay(u.expiresAt)}` : '';
+          return `<tr>
+            <td>${esc(u.email)}</td>
+            <td>${esc(u.displayName)}</td>
+            <td><span class="badge ${badgeClass}">${esc(planName)}${esc(exp)}</span></td>
+            <td>${Number(u.workoutsCount) || 0}</td>
+            <td class="muted">${esc(fmtDate(u.createdAt))}</td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-secondary btn-sm" data-grant="${esc(u.id)}" data-email="${esc(u.email)}" data-plan="monthly_299">Месяц</button>
+                <button class="btn btn-secondary btn-sm" data-grant="${esc(u.id)}" data-email="${esc(u.email)}" data-plan="yearly_1490">Год</button>
+                <button class="btn btn-primary btn-sm" data-grant="${esc(u.id)}" data-email="${esc(u.email)}" data-plan="lifetime">Навсегда</button>
+                <button class="btn btn-danger btn-sm" data-grant="${esc(u.id)}" data-email="${esc(u.email)}" data-plan="trial">Сбросить</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-grant]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const userId = btn.dataset.grant;
+            const planId = btn.dataset.plan;
+            const email = btn.dataset.email || userId;
+            if (planId === 'lifetime' && !confirm(`Выдать доступ «Навсегда» пользователю ${email}?`)) return;
+            if (planId === 'trial' && !confirm(`Сбросить подписку пользователя ${email} до «Пробный»?`)) return;
+            btn.disabled = true;
+            try {
+              await api('/api/v1/admin/subscriptions/grant', { method: 'POST', body: { userId, planId } });
+              await loadAll();
+            } catch (e) {
+              alert(`Ошибка: ${e.message}`);
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      async function loadPayments() {
+        const res = await api('/api/v1/admin/payments?limit=30');
+        const tbody = byId('payments-tbody');
+        const rows = res.payments || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="muted">Платежей пока нет</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((p) => `<tr>
+          <td class="muted">${esc(fmtDate(p.processedAt))}</td>
+          <td>${esc(p.email)}</td>
+          <td>${esc(PROVIDER_LABELS[p.provider] || p.provider)}</td>
+          <td>${esc(PLAN_LABELS[p.planId] || p.planId)}</td>
+          <td>${esc(p.amount)} ₽</td>
+          <td><span class="badge ${p.verified ? 'b-ok' : 'b-warn'}">${p.verified ? 'Оплачен' : 'Не подтверждён'}</span></td>
+        </tr>`).join('');
+      }
+
+      function showLogin(msg = '') {
+        clearInterval(refreshTimer);
+        byId('dash-view').classList.add('hidden');
+        byId('login-view').classList.remove('hidden');
+        const errEl = byId('login-err');
+        errEl.textContent = msg;
+        errEl.classList.toggle('hidden', !msg);
+      }
+
+      function showDash() {
+        byId('login-view').classList.add('hidden');
+        byId('dash-view').classList.remove('hidden');
+        loadAll();
+        clearInterval(refreshTimer);
+        refreshTimer = setInterval(loadAll, 60_000);
+      }
+
+      byId('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = byId('btn-login');
+        btn.disabled = true;
+        try {
+          const email = byId('inp-email').value.trim();
+          const password = byId('inp-pass').value;
+          const res = await api('/api/v1/auth/login', { method: 'POST', body: { email, password } });
+          if (!res.accessToken) throw new Error('Токен не получен');
+          setToken(res.accessToken);
+          showDash();
+        } catch (err) {
+          showLogin(err.message || 'Ошибка входа');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.querySelectorAll('[data-days]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-days]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentDays = Number(btn.dataset.days) || 7;
+          loadAll();
+        });
+      });
+
+      window.addEventListener('resize', () => renderCharts());
+      byId('btn-refresh').addEventListener('click', () => loadAll());
+      byId('btn-user-search').addEventListener('click', () => loadUsers(byId('inp-user-search').value.trim()));
+      byId('inp-user-search').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loadUsers(byId('inp-user-search').value.trim());
+      });
+
+      byId('btn-test-alert').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const res = await api('/api/v1/admin/alerts/test', { method: 'POST' });
+          alert(`Тестовое письмо отправлено на ${res.sentTo}!`);
+        } catch (err) {
+          alert(`Ошибка отправки: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      byId('btn-logout').addEventListener('click', () => {
+        setToken('');
+        showLogin('');
+      });
+
+      if (getToken()) showDash(); else showLogin('');
+    })();
+  </script>
+</body>
+</html>

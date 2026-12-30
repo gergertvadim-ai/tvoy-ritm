@@ -43,6 +43,16 @@ export const env = {
   yookassaSecretKey: process.env.YOOKASSA_SECRET_KEY || '',
   yookassaReturnUrl:
     process.env.YOOKASSA_RETURN_URL || 'https://gergertvadim-ai.github.io/tvoy-ritm/',
+  adminEmails: parseList(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT || 465),
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || ''
+  },
+  alertEmailTo: process.env.ALERT_EMAIL_TO || '',
+  alertCooldownMin: Number(process.env.ALERT_COOLDOWN_MIN || 30),
+  alertErrorThreshold5xx: Number(process.env.ALERT_ERROR_THRESHOLD_5XX || 5),
   legal: {
     privacyUrl:
       process.env.LEGAL_PRIVACY_URL ||
