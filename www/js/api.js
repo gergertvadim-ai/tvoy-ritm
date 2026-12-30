@@ -445,6 +445,12 @@
     return apiFetch('/api/v1/billing/status');
   }
 
+  async function createYooKassaPayment(productId, returnUrl) {
+    const body = { productId };
+    if (returnUrl) body.returnUrl = returnUrl;
+    return apiFetch('/api/v1/billing/yookassa/create', { method: 'POST', body });
+  }
+
   window.RitmApi = {
     STORAGE_KEY,
     DEFAULT_CONFIG,
@@ -469,6 +475,7 @@
     getAnalytics,
     exportAccount,
     deleteAccount,
-    getBillingStatus
+    getBillingStatus,
+    createYooKassaPayment
   };
 })();

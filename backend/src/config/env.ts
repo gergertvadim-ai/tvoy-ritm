@@ -35,10 +35,24 @@ export const env = {
   ),
   rustorePayKeyId: process.env.RUSTORE_PAY_KEY_ID || '',
   rustorePayPrivateKey: process.env.RUSTORE_PAY_PRIVATE_KEY || '',
+  yookassaApiBase: (process.env.YOOKASSA_API_BASE || 'https://api.yookassa.ru/v3').replace(
+    /\/+$/,
+    ''
+  ),
+  yookassaShopId: process.env.YOOKASSA_SHOP_ID || '',
+  yookassaSecretKey: process.env.YOOKASSA_SECRET_KEY || '',
+  yookassaReturnUrl:
+    process.env.YOOKASSA_RETURN_URL || 'https://gergertvadim-ai.github.io/tvoy-ritm/',
   legal: {
-    privacyUrl: process.env.LEGAL_PRIVACY_URL || 'https://tvoyritm.ru/privacy',
-    termsUrl: process.env.LEGAL_TERMS_URL || 'https://tvoyritm.ru/terms',
-    medicalUrl: process.env.LEGAL_MEDICAL_URL || 'https://tvoyritm.ru/medical',
+    privacyUrl:
+      process.env.LEGAL_PRIVACY_URL ||
+      'https://gergertvadim-ai.github.io/tvoy-ritm/legal/privacy.html',
+    termsUrl:
+      process.env.LEGAL_TERMS_URL ||
+      'https://gergertvadim-ai.github.io/tvoy-ritm/legal/terms.html',
+    medicalUrl:
+      process.env.LEGAL_MEDICAL_URL ||
+      'https://gergertvadim-ai.github.io/tvoy-ritm/legal/medical.html',
     version: process.env.LEGAL_DOC_VERSION || '2026-12'
   }
 };

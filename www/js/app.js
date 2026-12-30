@@ -3668,28 +3668,91 @@
     }
 
     // Интерактивный выбор тарифа на экране Paywall
+    let selectedPlanId = 'yearly_1490';
     let selectedPlanCta = 'Выбрать Год PRO · 1 490 ₽';
     const paywallCtaBtn = byId('btn-paywall-cta');
     document.querySelectorAll('#paywall-tariffs-list .tariff-card').forEach((card) => {
       card.addEventListener('click', () => {
         document.querySelectorAll('#paywall-tariffs-list .tariff-card').forEach((c) => c.classList.remove('selected'));
         card.classList.add('selected');
+        selectedPlanId = card.dataset.plan || selectedPlanId;
         selectedPlanCta = card.dataset.cta || selectedPlanCta;
         if (paywallCtaBtn) paywallCtaBtn.textContent = selectedPlanCta;
       });
     });
 
     if (paywallCtaBtn) {
-      paywallCtaBtn.addEventListener('click', () => {
+      paywallCtaBtn.addEventListener('click', async () => {
         const note = byId('paywall-status-note');
-        if (!note) return;
-        const done = Array.isArray(state.history) ? state.history.length : 0;
-        const left = Math.max(0, FREE_TRIAL_WORKOUTS - done);
-        note.textContent = left > 0
-          ? `Оплата через RuStore Pay подключается к публикации. Пока у тебя ещё ${left} из ${FREE_TRIAL_WORKOUTS} бесплатных тренировок!`
-          : 'Оплата через RuStore Pay подключается к публикации. История, достижения и разминка остаются бесплатными.';
+        const setNote = (msg) => {
+          if (note) note.textContent = msg;
+        };
+
+        if (!window.RitmApi || typeof window.RitmApi.createYooKassaPayment !== 'function') {
+          setNote('Сервис оплаты недоступен. Попробуйте обновить приложение.');
+          return;
+        }
+        const session = window.RitmApi.getSession ? window.RitmApi.getSession() : null;
+        if (!session || !session.accessToken) {
+          setNote('Чтобы оформить подписку, сначала войдите в аккаунт (VK ID или email).');
+          return;
+        }
+
+        const prevText = paywallCtaBtn.textContent;
+        paywallCtaBtn.disabled = true;
+        paywallCtaBtn.textContent = 'Создаём платёж…';
+        try {
+          const isNative = Boolean(
+            window.Capacitor &&
+            typeof window.Capacitor.isNativePlatform === 'function' &&
+            window.Capacitor.isNativePlatform()
+          );
+          const returnUrl = isNative
+            ? 'https://gergertvadim-ai.github.io/tvoy-ritm/'
+            : `${window.location.origin}${window.location.pathname}`;
+          const res = await window.RitmApi.createYooKassaPayment(selectedPlanId, returnUrl);
+          if (res && res.confirmationUrl) {
+            setNote('Открываем защищённую страницу оплаты ЮKassa…');
+            window.open(res.confirmationUrl, '_blank', 'noopener,noreferrer') ||
+              (window.location.href = res.confirmationUrl);
+          } else {
+            setNote('Не удалось получить ссылку на оплату. Попробуйте чуть позже.');
+          }
+        } catch (err) {
+          const code = err && (err.code || err.error || (err.data && err.data.error));
+          if (code === 'yookassa_not_configured') {
+            const done = Array.isArray(state.history) ? state.history.length : 0;
+            const left = Math.max(0, FREE_TRIAL_WORKOUTS - done);
+            setNote(
+              left > 0
+                ? `Оплата через ЮKassa скоро заработает (заявка на проверке). Пока у тебя ещё ${left} из ${FREE_TRIAL_WORKOUTS} бесплатных тренировок!`
+                : 'Оплата через ЮKassa скоро заработает (заявка на проверке). История, достижения и разминка остаются бесплатными.'
+            );
+          } else {
+            setNote((err && err.message) || 'Ошибка при создании платежа. Проверьте интернет и попробуйте снова.');
+          }
+        } finally {
+          paywallCtaBtn.disabled = false;
+          paywallCtaBtn.textContent = prevText || selectedPlanCta;
+        }
       });
     }
+
+    // При возврате пользователя из браузера после оплаты автоматически обновляем статус подписки
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!window.RitmApi || typeof window.RitmApi.getBillingStatus !== 'function') return;
+      const session = window.RitmApi.getSession ? window.RitmApi.getSession() : null;
+      if (!session || !session.accessToken) return;
+      try {
+        const res = await window.RitmApi.getBillingStatus();
+        if (res && res.planId) {
+          state.subscription = res;
+          saveState();
+          updatePaywallState();
+        }
+      } catch (_) {}
+    });
 
     const paywallTryFreeBtn = byId('btn-paywall-try-free');
     if (paywallTryFreeBtn) {

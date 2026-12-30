@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -9,6 +10,39 @@ const verifyRustoreSchema = z.object({
   purchaseToken: z.string().min(8).max(512),
   orderId: z.string().min(4).max(160)
 });
+
+const createYookassaSchema = z.object({
+  productId: z.enum(['monthly_299', 'yearly_1490', 'lifetime']),
+  returnUrl: z.string().url().max(512).optional()
+});
+
+const yookassaWebhookSchema = z.object({
+  type: z.string().optional(),
+  event: z.string().min(1),
+  object: z.object({
+    id: z.string().min(4).max(128)
+  })
+});
+
+function isSafeReturnUrl(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    return env.allowedOrigins.some((origin) => {
+      try {
+        return new URL(origin).origin === u.origin;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+}
+
+function getYookassaAuthHeader(): string {
+  return `Basic ${Buffer.from(`${env.yookassaShopId}:${env.yookassaSecretKey}`).toString('base64')}`;
+}
 
 const PLAN_DAYS: Record<string, number | null> = {
   monthly_299: 30,
@@ -137,5 +171,197 @@ export async function registerBillingAndLegalRoutes(app: FastifyInstance): Promi
     });
 
     return reply.send({ status: 'activated', subscription: updated });
+  });
+
+  // Создание платежа ЮKassa (для самозанятого / внешняя оплата без комиссии RuStore)
+  app.post('/billing/yookassa/create', { preHandler: [requireAuth] }, async (req, reply) => {
+    const parsed = createYookassaSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'validation_error', details: parsed.error.flatten() });
+    }
+    if (!env.yookassaShopId || !env.yookassaSecretKey) {
+      return reply.code(503).send({
+        error: 'yookassa_not_configured',
+        message: 'Оплата через ЮKassa скоро заработает — заявка на подключение на проверке.'
+      });
+    }
+
+    const userId = req.authUser!.id;
+    const { productId, returnUrl } = parsed.data;
+    const tariff = TARIFFS.find((t) => t.id === productId);
+    if (!tariff) {
+      return reply.code(400).send({ error: 'unknown_tariff' });
+    }
+
+    const safeReturn =
+      returnUrl && isSafeReturnUrl(returnUrl) ? returnUrl : env.yookassaReturnUrl;
+    const idempotenceKey = crypto.randomUUID();
+    const amountValue = tariff.priceRub.toFixed(2);
+
+    let ykRes: Response;
+    try {
+      ykRes = await fetch(`${env.yookassaApiBase}/payments`, {
+        method: 'POST',
+        headers: {
+          Authorization: getYookassaAuthHeader(),
+          'Idempotence-Key': idempotenceKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: { value: amountValue, currency: 'RUB' },
+          capture: true,
+          confirmation: {
+            type: 'redirect',
+            return_url: safeReturn
+          },
+          description: `ТВОЙ РИТМ — ${tariff.title}`,
+          metadata: {
+            userId,
+            planId: productId
+          }
+        })
+      });
+    } catch (err) {
+      req.log.error({ err }, 'YooKassa create payment network error');
+      return reply.code(502).send({
+        error: 'yookassa_unavailable',
+        message: 'Сервис оплаты временно недоступен. Попробуйте ещё раз чуть позже.'
+      });
+    }
+
+    const ykData = (await ykRes.json().catch(() => ({}))) as {
+      id?: string;
+      status?: string;
+      confirmation?: { confirmation_url?: string };
+      description?: string;
+    };
+    if (!ykRes.ok || !ykData.id || !ykData.confirmation?.confirmation_url) {
+      req.log.warn({ status: ykRes.status, ykData }, 'YooKassa create payment failed');
+      return reply.code(502).send({
+        error: 'yookassa_error',
+        message: 'Не удалось создать платёж в ЮKassa.'
+      });
+    }
+
+    await pool.query(
+      `INSERT INTO payment_events (provider, external_payment_id, user_id, plan_id, payload_json, verified)
+       VALUES ('yookassa', $1, $2, $3, $4::jsonb, FALSE)
+       ON CONFLICT (external_payment_id) DO NOTHING`,
+      [
+        ykData.id,
+        userId,
+        productId,
+        JSON.stringify({ status: ykData.status || 'pending', amount: amountValue, currency: 'RUB' })
+      ]
+    );
+
+    return reply.send({
+      paymentId: ykData.id,
+      confirmationUrl: ykData.confirmation.confirmation_url
+    });
+  });
+
+  // HTTP-уведомление (webhook) от ЮKassa.
+  // ВАЖНО: никогда не доверяем входному JSON напрямую — всегда перепроверяем статус в API ЮKassa.
+  app.post('/billing/yookassa/webhook', async (req, reply) => {
+    const parsed = yookassaWebhookSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_webhook' });
+    }
+    if (!env.yookassaShopId || !env.yookassaSecretKey) {
+      return reply.code(503).send({ error: 'yookassa_not_configured' });
+    }
+
+    const { event, object } = parsed.data;
+    if (event !== 'payment.succeeded') {
+      return reply.send({ ok: true, ignored: true });
+    }
+
+    const paymentId = object.id;
+    // Перепроверка платежа напрямую у ЮKassa
+    let verifyRes: Response;
+    try {
+      verifyRes = await fetch(`${env.yookassaApiBase}/payments/${encodeURIComponent(paymentId)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: getYookassaAuthHeader()
+        }
+      });
+    } catch (err) {
+      req.log.error({ err, paymentId }, 'YooKassa verify network error');
+      return reply.code(502).send({ error: 'verify_unavailable' });
+    }
+
+    if (!verifyRes.ok) {
+      req.log.warn({ paymentId, status: verifyRes.status }, 'YooKassa verify non-OK');
+      return reply.code(502).send({ error: 'verify_failed' });
+    }
+
+    const payment = (await verifyRes.json().catch(() => null)) as {
+      id?: string;
+      status?: string;
+      paid?: boolean;
+      amount?: { value?: string; currency?: string };
+      metadata?: { userId?: string; planId?: string };
+    } | null;
+
+    if (!payment || payment.status !== 'succeeded' || payment.paid !== true) {
+      return reply.send({ ok: true, verified: false });
+    }
+
+    const userId = payment.metadata?.userId;
+    const planId = payment.metadata?.planId;
+    const tariff = TARIFFS.find((t) => t.id === planId);
+    if (!userId || !tariff || !planId) {
+      req.log.warn({ paymentId, metadata: payment.metadata }, 'YooKassa missing metadata');
+      return reply.code(200).send({ ok: true, skipped: 'invalid_metadata' });
+    }
+
+    // Проверка суммы и валюты против серверного тарифа
+    const paidAmount = Number(payment.amount?.value);
+    const paidCurrency = payment.amount?.currency;
+    if (paidCurrency !== 'RUB' || !Number.isFinite(paidAmount) || paidAmount < tariff.priceRub) {
+      req.log.warn({ paymentId, amount: payment.amount, expected: tariff.priceRub }, 'YooKassa amount mismatch');
+      return reply.code(200).send({ ok: true, skipped: 'amount_mismatch' });
+    }
+
+    const days = PLAN_DAYS[planId];
+    await withTx(async (client) => {
+      // Идемпотентная фиксация подтверждённого платежа
+      const evtRes = await client.query(
+        `INSERT INTO payment_events (provider, external_payment_id, user_id, plan_id, payload_json, verified)
+         VALUES ('yookassa', $1, $2, $3, $4::jsonb, TRUE)
+         ON CONFLICT (external_payment_id) DO UPDATE SET
+           verified = TRUE,
+           payload_json = EXCLUDED.payload_json,
+           processed_at = NOW()
+         WHERE payment_events.verified = FALSE
+         RETURNING id`,
+        [
+          paymentId,
+          userId,
+          planId,
+          JSON.stringify({ status: payment.status, amount: payment.amount })
+        ]
+      );
+      if (evtRes.rowCount === 0) {
+        return; // уже обработан ранее
+      }
+
+      const expiresAt = days === null ? null : new Date(Date.now() + days * 86_400_000);
+      await client.query(
+        `INSERT INTO subscriptions (user_id, plan_id, status, provider, started_at, expires_at, updated_at)
+         VALUES ($1, $2, 'active', 'yookassa', NOW(), $3, NOW())
+         ON CONFLICT (user_id) DO UPDATE SET
+           plan_id = EXCLUDED.plan_id,
+           status = 'active',
+           provider = 'yookassa',
+           expires_at = EXCLUDED.expires_at,
+           updated_at = NOW()`,
+        [userId, planId, expiresAt]
+      );
+    });
+
+    return reply.send({ ok: true, activated: true });
   });
 }
