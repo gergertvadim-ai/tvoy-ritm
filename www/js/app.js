@@ -616,8 +616,20 @@
     return Boolean(apiClient && apiClient.getSession());
   }
 
+  function hasActivePaidPro() {
+    const sub = state.subscription || {};
+    return Boolean(sub.planId === 'lifetime' || sub.status === 'active');
+  }
+
+  function formatAchHeadline(ach) {
+    if (!ach || !ach.shareHeadline) return '';
+    return profile.gender === 'female'
+      ? ach.shareHeadline.replace(/\bПрошёл\b/g, 'Прошла').replace(/\bзакрыл\b/g, 'закрыла')
+      : ach.shareHeadline;
+  }
+
   function hasProOrFreeWorkoutAccess() {
-    if (state.subscription && state.subscription.isProActive) return true;
+    if (hasActivePaidPro()) return true;
     return (Array.isArray(state.history) ? state.history.length : 0) < FREE_TRIAL_WORKOUTS;
   }
 
@@ -646,9 +658,8 @@
   function updateTrialHint() {
     const hint = byId('workout-trial-hint');
     if (!hint) return;
-    const sub = state.subscription || {};
     const done = Array.isArray(state.history) ? state.history.length : 0;
-    if (sub.planId === 'lifetime' || sub.status === 'active') {
+    if (hasActivePaidPro()) {
       hint.textContent = '⭐ PRO активен — без ограничений';
       hint.classList.remove('hidden');
       return;
@@ -1216,11 +1227,7 @@
 
       ctx.fillStyle = '#C8D0DC';
       ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-      const isFem = profile.gender === 'female';
-      const rawHeadline = isFem
-        ? ach.shareHeadline.replace(/\bПрошёл\b/g, 'Прошла').replace(/\bзакрыл\b/g, 'закрыла')
-        : ach.shareHeadline;
-      const words = rawHeadline.split(' ');
+      const words = formatAchHeadline(ach).split(' ');
       let line = '';
       let y = 595;
       for (let i = 0; i < words.length; i++) {
@@ -1304,7 +1311,7 @@
 
         await cap.Plugins.Share.share({
           title: `ТВОЙ РИТМ · ${selectedAchievement.title}`,
-          text: selectedAchievement.shareHeadline,
+          text: formatAchHeadline(selectedAchievement),
           url: saved.uri,
           dialogTitle: 'Поделиться достижением'
         });
@@ -1325,7 +1332,7 @@
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           title: `ТВОЙ РИТМ · ${selectedAchievement.title}`,
-          text: selectedAchievement.shareHeadline,
+          text: formatAchHeadline(selectedAchievement),
           files: [file]
         });
         statusEl.textContent = 'Картинка отправлена!';
@@ -3116,7 +3123,7 @@
       const done = Array.isArray(state.history) ? state.history.length : 0;
       const left = Math.max(0, FREE_TRIAL_WORKOUTS - done);
 
-      if (sub.planId === 'lifetime' || sub.status === 'active') {
+      if (hasActivePaidPro()) {
         if (eyebrow) eyebrow.textContent = '⭐ ДОСТУП PRO АКТИВЕН';
         if (headline) headline.textContent = 'У тебя уже открыты все возможности «ТВОЙ РИТМ»';
         if (subline) subline.textContent = sub.planId === 'lifetime' ? 'Тариф: Навсегда. Спасибо, что ты с нами!' : 'Подписка PRO активна. Продолжай в своём ритме!';
@@ -3190,9 +3197,12 @@
     if (paywallCtaBtn) {
       paywallCtaBtn.addEventListener('click', () => {
         const note = byId('paywall-status-note');
-        if (note) {
-          note.textContent = 'Оплата через RuStore Pay подключается на этапе публикации. Сейчас тебе доступны 3 бесплатные тренировки!';
-        }
+        if (!note) return;
+        const done = Array.isArray(state.history) ? state.history.length : 0;
+        const left = Math.max(0, FREE_TRIAL_WORKOUTS - done);
+        note.textContent = left > 0
+          ? `Оплата через RuStore Pay подключается к публикации. Пока у тебя ещё ${left} из ${FREE_TRIAL_WORKOUTS} бесплатных тренировок!`
+          : 'Оплата через RuStore Pay подключается к публикации. История, достижения и разминка остаются бесплатными.';
       });
     }
 
