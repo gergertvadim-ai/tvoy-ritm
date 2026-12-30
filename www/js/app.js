@@ -2777,22 +2777,6 @@
       });
     }
 
-    const addTestWorkoutBtn = byId('btn-add-test-workout');
-    if (addTestWorkoutBtn) {
-      addTestWorkoutBtn.addEventListener('click', async () => {
-        const data = getCurrentWorkoutData();
-        await recordCompletedWorkout({
-          date: todayIso(),
-          hour: new Date().getHours(),
-          title: `${data.title} (тест)`,
-          stage: state.stage,
-          level: data.lvlCfg.label,
-          durationMin: data.estDurationMin,
-          kcal: data.estKcal
-        }, false);
-      });
-    }
-
     byId('setting-goal-select').addEventListener('change', async (e) => {
       applyGoalAndLevel(e.target.value, state.level, true);
       await saveState(true, false);
