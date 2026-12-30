@@ -893,6 +893,7 @@
           if (boot.data.subscription) state.subscription = boot.data.subscription;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
           applyProfileTheme();
+          await hydrateFromBackend(bp);
         }
         refreshUserBranding();
         if (fb) fb.textContent = '';
@@ -916,6 +917,52 @@
       vkCallbackInFlight = false;
     }
     return false;
+  }
+
+  async function hydrateFromBackend(bootProfile) {
+    if (!apiClient || !apiClient.getSession()) return;
+    if (bootProfile) {
+      if (Number(bootProfile.stage) >= 1 && Number(bootProfile.stage) <= 3) state.stage = Number(bootProfile.stage);
+      if (typeof bootProfile.stage_workouts === 'number') state.stageWorkouts = bootProfile.stage_workouts;
+      if (typeof bootProfile.day_index === 'number') state.dayIndex = bootProfile.day_index;
+    }
+    if (!apiClient.getAnalytics) return;
+    const an = await apiClient.getAnalytics().catch(() => null);
+    if (!an || !an.ok || !an.data) return;
+
+    const remoteWorkouts = Array.isArray(an.data.workouts) ? an.data.workouts : [];
+    if (remoteWorkouts.length > 0) {
+      const mapped = remoteWorkouts
+        .map((w) => ({
+          clientUuid: w.client_uuid,
+          date: String(w.performed_date || '').slice(0, 10),
+          hour: typeof w.performed_hour === 'number' ? w.performed_hour : 12,
+          title: w.title || 'Тренировка',
+          stage: Number(w.stage) || 1,
+          level: w.level || 'Опытный',
+          durationMin: Number(w.duration_min) || 30,
+          kcal: Number(w.burned_kcal) || 0,
+          plannedKcal: w.planned_kcal != null ? Number(w.planned_kcal) : (Number(w.burned_kcal) || 0),
+          skippedCount: Number(w.skipped_count) || 0,
+          skippedNames: Array.isArray(w.skipped_names) ? w.skipped_names : []
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      state.history = mapped;
+    }
+
+    const remoteMeasures = Array.isArray(an.data.measurements) ? an.data.measurements : [];
+    if (remoteMeasures.length > 0) {
+      state.measurements = remoteMeasures.map((m) => ({
+        date: String(m.measured_date || '').slice(0, 10),
+        weight: m.weight_kg != null ? Number(m.weight_kg) : null,
+        waist: m.waist_cm != null ? Number(m.waist_cm) : null,
+        chest: m.chest_cm != null ? Number(m.chest_cm) : null,
+        hips: m.hips_cm != null ? Number(m.hips_cm) : null
+      }));
+    }
+
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    renderAll();
   }
 
   async function initBackendSync() {
@@ -943,7 +990,10 @@
         }
         if (boot.data.subscription) {
           state.subscription = boot.data.subscription;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+          updateTrialHint();
         }
+        await hydrateFromBackend(bp);
       }
     } catch (e) {
       console.warn('Backend sync skipped:', e);
@@ -3165,6 +3215,7 @@
         if (res.ok) {
           byId('modal-auth').classList.add('hidden');
           updateAccountStatusLabel();
+          initBackendSync();
         } else if (fb) {
           fb.textContent = res.message || 'Не удалось войти.';
         }
@@ -3194,6 +3245,7 @@
         if (res.ok) {
           byId('modal-auth').classList.add('hidden');
           updateAccountStatusLabel();
+          initBackendSync();
         } else if (fb) {
           fb.textContent = res.message || 'Не удалось зарегистрироваться.';
         }

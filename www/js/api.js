@@ -437,6 +437,10 @@
     return apiFetch('/api/v1/workouts/migrate', { method: 'POST', body: { workouts, measurements: meas } });
   }
 
+  async function getAnalytics() {
+    return apiFetch('/api/v1/analytics');
+  }
+
   async function getBillingStatus() {
     return apiFetch('/api/v1/billing/status');
   }
@@ -462,6 +466,7 @@
     patchProfile,
     completeWorkout,
     migrateLocal,
+    getAnalytics,
     exportAccount,
     deleteAccount,
     getBillingStatus
