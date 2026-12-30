@@ -510,12 +510,21 @@ export async function registerWorkoutRoutes(app: FastifyInstance): Promise<void>
       }
 
       for (const m of parsed.data.measurements) {
-        await client.query(
+        const res = await client.query(
           `INSERT INTO measurements (user_id, measured_date, weight_kg, waist_cm, chest_cm, hips_cm)
-           VALUES ($1,$2,$3,$4,$5,$6)`,
+           SELECT $1,$2,$3,$4,$5,$6
+           WHERE NOT EXISTS (
+             SELECT 1 FROM measurements
+             WHERE user_id = $1
+               AND measured_date = $2
+               AND weight_kg IS NOT DISTINCT FROM $3
+               AND waist_cm IS NOT DISTINCT FROM $4
+               AND chest_cm IS NOT DISTINCT FROM $5
+               AND hips_cm IS NOT DISTINCT FROM $6
+           )`,
           [userId, m.date, m.weight ?? null, m.waist ?? null, m.chest ?? null, m.hips ?? null]
         );
-        importedMeasures += 1;
+        if (res.rowCount && res.rowCount > 0) importedMeasures += 1;
       }
     });
 

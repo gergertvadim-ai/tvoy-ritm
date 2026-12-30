@@ -26,6 +26,7 @@ const onboardingSchema = z.object({
   goal: z.enum(['comeback', 'weight_loss', 'toning', 'strength']),
   inventory: z.array(z.string().max(40)).min(1).max(16),
   contraindications: z.array(z.string().max(40)).max(12).optional(),
+  excludedModes: z.array(z.string().max(40)).max(12).optional(),
   guiltyPleasure: guiltySchema.optional()
 });
 
@@ -39,6 +40,7 @@ const profilePatchSchema = z.object({
   dayIndex: z.number().int().min(0).max(2).optional(),
   inventory: z.array(z.string().max(40)).min(1).max(16).optional(),
   contraindications: z.array(z.string().max(40)).max(12).optional(),
+  excludedModes: z.array(z.string().max(40)).max(12).optional(),
   guiltyPleasure: guiltySchema.optional(),
   settings: settingsSchema.optional()
 });
@@ -73,7 +75,7 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
         d.level,
         d.goal,
         JSON.stringify(d.inventory),
-        JSON.stringify(d.contraindications || []),
+        JSON.stringify(d.excludedModes || d.contraindications || []),
         d.guiltyPleasure ? JSON.stringify(d.guiltyPleasure) : null
       ]
     );
@@ -119,7 +121,7 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
         d.stageWorkouts ?? null,
         d.dayIndex ?? null,
         d.inventory ? JSON.stringify(d.inventory) : null,
-        d.contraindications ? JSON.stringify(d.contraindications) : null,
+        (d.excludedModes || d.contraindications) ? JSON.stringify(d.excludedModes || d.contraindications) : null,
         d.guiltyPleasure ? JSON.stringify(d.guiltyPleasure) : null,
         d.settings ? JSON.stringify(d.settings) : null
       ]

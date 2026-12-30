@@ -621,6 +621,30 @@
     return (Array.isArray(state.history) ? state.history.length : 0) < FREE_TRIAL_WORKOUTS;
   }
 
+  function hidePreloader() {
+    const el = byId('app-preloader');
+    if (el) el.classList.add('is-done');
+  }
+
+  function updateTrialHint() {
+    const hint = byId('workout-trial-hint');
+    if (!hint) return;
+    const sub = state.subscription || {};
+    const done = Array.isArray(state.history) ? state.history.length : 0;
+    if (sub.planId === 'lifetime' || sub.status === 'active') {
+      hint.textContent = '⭐ PRO активен — без ограничений';
+      hint.classList.remove('hidden');
+      return;
+    }
+    const left = Math.max(0, FREE_TRIAL_WORKOUTS - done);
+    if (left > 0) {
+      hint.textContent = `Бесплатно осталось тренировок: ${left} из ${FREE_TRIAL_WORKOUTS}`;
+    } else {
+      hint.textContent = 'Бесплатные 3 тренировки использованы — выбери тариф PRO';
+    }
+    hint.classList.remove('hidden');
+  }
+
   function refreshUserBranding() {
     const displayName = (state.userProfile && state.userProfile.userName) || profile.userName || 'Атлет';
     profile.userName = displayName;
@@ -643,6 +667,11 @@
       enterBtn.classList.toggle('hidden', !signedIn);
       authBlock.classList.toggle('hidden', signedIn);
     }
+    const openAuth = byId('btn-open-auth-modal');
+    const logoutBtn = byId('btn-logout-account');
+    if (openAuth) openAuth.classList.toggle('hidden', signedIn);
+    if (logoutBtn) logoutBtn.classList.toggle('hidden', !signedIn);
+    updateTrialHint();
   }
 
   function applyProfileTheme() {
@@ -843,6 +872,11 @@
       if (!cb) return false;
       if (fb) fb.textContent = 'Завершаем вход через VK ID…';
       if (cb.ok) {
+        // QA-защита: если гость успел выполнить 1-ю тренировку до входа — сначала переносим её на сервер,
+        // чтобы bootstrap() не затёр локальный результат пустым профилем.
+        if (Array.isArray(state.history) && state.history.length > 0 && apiClient.migrateLocal) {
+          await apiClient.migrateLocal(state.history, state.measurements || []).catch(() => {});
+        }
         await apiClient.flushSyncQueue().catch(() => {});
         const boot = await apiClient.bootstrap().catch(() => null);
         if (boot && boot.ok && boot.data && boot.data.profile) {
@@ -1301,7 +1335,7 @@
       ? catalog.getRecommendedWeightHint(ex, state.level, profile.inventory)
       : '';
     byId('modal-ex-tips').textContent = weightHint ? `${weightHint}. ${ex.tips}` : ex.tips;
-    byId('modal-youtube-btn').href = ex.youtubeUrl || 'https://www.youtube.com';
+    byId('modal-youtube-btn').href = ex.youtubeUrl || 'https://rutube.ru';
 
     renderModalPhase();
     byId('modal-exercise').classList.remove('hidden');
@@ -1666,7 +1700,7 @@
         : 'Без инвентаря';
     }
 
-    byId('btn-youtube-link').href = curEx.youtubeUrl || 'https://www.youtube.com';
+    byId('btn-youtube-link').href = curEx.youtubeUrl || 'https://rutube.ru';
 
     const coachBox = byId('player-coach-box');
     const coachText = byId('player-coach-text');
@@ -2573,6 +2607,7 @@
               level: state.level,
               goal: state.goal,
               inventory: Array.isArray(profile.inventory) && profile.inventory.length > 0 ? profile.inventory : ['bodyweight'],
+              excludedModes: pickedContra.slice(),
               guiltyPleasure: pickedGuilty || undefined
             }).catch(() => {});
           }
@@ -2708,15 +2743,17 @@
 
     byId('btn-start-warmup').addEventListener('click', () => startSession('warmup'));
     byId('btn-start-workout').addEventListener('click', () => {
-      // Если пользователь пропустил вход на первом экране — мягко просим войти перед тренировкой
-      if (!isUserSignedIn() && apiClient && apiClient.isConfigured()) {
+      const done = Array.isArray(state.history) ? state.history.length : 0;
+      // Гостю разрешаем 1-ю бесплатную тренировку без входа; со 2-й просим войти для сохранения прогресса
+      if (!isUserSignedIn() && apiClient && apiClient.isConfigured() && done >= 1) {
         const fb = byId('auth-modal-feedback');
-        if (fb) fb.textContent = 'Войдите через VK ID, чтобы начать тренировку и сохранить прогресс.';
+        if (fb) fb.textContent = 'Войдите, чтобы сохранить результат первой тренировки и продолжить.';
         byId('modal-auth').classList.remove('hidden');
         return;
       }
       // После 3 бесплатных тренировок открываем экран тарифов
       if (!hasProOrFreeWorkoutAccess()) {
+        if (typeof window.__updatePaywallState === 'function') window.__updatePaywallState();
         byId('modal-paywall').classList.remove('hidden');
         return;
       }
@@ -2906,10 +2943,73 @@
       });
     }
 
+    const updatePaywallState = () => {
+      const eyebrow = byId('paywall-eyebrow');
+      const headline = byId('paywall-headline');
+      const subline = byId('paywall-subline');
+      const tryFreeBtn = byId('btn-paywall-try-free');
+      const ctaBtn = byId('btn-paywall-cta');
+      const list = byId('paywall-tariffs-list');
+      const sub = state.subscription || {};
+      const done = Array.isArray(state.history) ? state.history.length : 0;
+      const left = Math.max(0, FREE_TRIAL_WORKOUTS - done);
+
+      if (sub.planId === 'lifetime' || sub.status === 'active') {
+        if (eyebrow) eyebrow.textContent = '⭐ ДОСТУП PRO АКТИВЕН';
+        if (headline) headline.textContent = 'У тебя уже открыты все возможности «ТВОЙ РИТМ»';
+        if (subline) subline.textContent = sub.planId === 'lifetime' ? 'Тариф: Навсегда. Спасибо, что ты с нами!' : 'Подписка PRO активна. Продолжай в своём ритме!';
+        if (list) list.classList.add('hidden');
+        if (ctaBtn) ctaBtn.classList.add('hidden');
+        if (tryFreeBtn) tryFreeBtn.textContent = 'Закрыть';
+        return;
+      }
+      if (list) list.classList.remove('hidden');
+      if (ctaBtn) ctaBtn.classList.remove('hidden');
+      if (left > 0) {
+        if (eyebrow) eyebrow.textContent = `🔥 ОСТАЛОСЬ ${left} ИЗ ${FREE_TRIAL_WORKOUTS} БЕСПЛАТНЫХ ТРЕНИРОВОК`;
+        if (headline) headline.textContent = 'Твоя программа готова — держи ритм без границ';
+        if (subline) subline.textContent = `Попробуй ещё ${left} ${left === 1 ? 'тренировку' : 'тренировки'} бесплатно, затем выбери удобный тариф.`;
+        if (tryFreeBtn) tryFreeBtn.textContent = 'Продолжить бесплатно';
+      } else {
+        if (eyebrow) eyebrow.textContent = '⚡ 3 БЕСПЛАТНЫЕ ТРЕНИРОВКИ ПОЗАДИ';
+        if (headline) headline.textContent = 'Сохрани темп и прогресс — открой PRO';
+        if (subline) subline.textContent = 'История, достижения и разминка всегда остаются бесплатными.';
+        if (tryFreeBtn) tryFreeBtn.textContent = 'Закрыть (к истории и разминке)';
+      }
+    };
+    window.__updatePaywallState = updatePaywallState;
+
     const openPaywallBtn = byId('btn-open-paywall');
     if (openPaywallBtn) {
       openPaywallBtn.addEventListener('click', () => {
+        updatePaywallState();
         byId('modal-paywall').classList.remove('hidden');
+      });
+    }
+
+    const restorePaywallBtn = byId('btn-paywall-restore');
+    if (restorePaywallBtn) {
+      restorePaywallBtn.addEventListener('click', async () => {
+        const note = byId('paywall-status-note');
+        if (!window.RitmApi || !window.RitmApi.getSession()) {
+          if (note) note.textContent = 'Войдите в аккаунт, чтобы проверить и восстановить покупки.';
+          return;
+        }
+        if (note) note.textContent = 'Проверяем статус доступа на сервере…';
+        const res = await window.RitmApi.getBillingStatus().catch(() => null);
+        if (res && res.ok && res.data) {
+          state.subscription = res.data;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+          updatePaywallState();
+          updateTrialHint();
+          if (note) {
+            note.textContent = (res.data.planId === 'lifetime' || res.data.status === 'active')
+              ? '✓ Доступ PRO успешно восстановлен!'
+              : 'Активных покупок на этом аккаунте пока не найдено.';
+          }
+        } else if (note) {
+          note.textContent = 'Не удалось связаться с сервером. Проверьте интернет и попробуйте позже.';
+        }
       });
     }
 
@@ -2948,7 +3048,7 @@
       },
       terms: {
         title: 'Пользовательское соглашение / Оферта',
-        body: 'Приложение предоставляет доступ к программам домашних тренировок и аналитике. Новым пользователям доступны первые 3 тренировки бесплатно. После этого история тренировок, достижения и разминка остаются бесплатными, а запуск новых тренировок и замен упражнений доступен по подписке (299 ₽/мес, 1 490 ₽/год или 2 490 ₽ навсегда).'
+        body: 'Приложение предоставляет доступ к программам домашних тренировок и аналитике. Новым пользователям доступны первые 3 тренировки бесплатно. После этого история тренировок, достижения и разминка остаются бесплатными, а запуск новых тренировок и замен упражнений доступен по подписке (299 ₽/мес, 1 490 ₽/год или 3 490 ₽ навсегда).'
       },
       medical: {
         title: 'Отказ от медицинской ответственности',
@@ -2987,9 +3087,30 @@
     const getConsents = () => {
       const p = byId('auth-consent-privacy');
       const t = byId('auth-consent-terms');
-      if (!p || !t || !p.checked || !t.checked) return null;
+      const pWrap = p ? p.closest('.consent-check') : null;
+      const tWrap = t ? t.closest('.consent-check') : null;
+      if (pWrap) pWrap.classList.remove('consent-error');
+      if (tWrap) tWrap.classList.remove('consent-error');
+      if (!p || !t || !p.checked || !t.checked) {
+        if (p && !p.checked && pWrap) { void pWrap.offsetWidth; pWrap.classList.add('consent-error'); }
+        if (t && !t.checked && tWrap) { void tWrap.offsetWidth; tWrap.classList.add('consent-error'); }
+        return null;
+      }
       return { privacyAccepted: true, termsAccepted: true, medicalAccepted: true };
     };
+
+    const logoutBtn = byId('btn-logout-account');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        if (!window.confirm('Выйти из аккаунта? Локальные данные будут очищены (на сервере всё сохранится).')) return;
+        if (window.RitmApi) {
+          await window.RitmApi.logout().catch(() => {});
+          if (window.RitmApi.clearLocalCaches) window.RitmApi.clearLocalCaches();
+        }
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        window.location.reload();
+      });
+    }
 
     document.querySelectorAll('[data-open-legal]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -3056,7 +3177,7 @@
         const fb = byId('auth-modal-feedback');
         const consents = getConsents();
         if (!consents) {
-          if (fb) fb.textContent = 'Поставьте галочку согласия с документами.';
+          if (fb) fb.textContent = 'Отметьте оба согласия с документами перед регистрацией.';
           return;
         }
         const email = (byId('auth-email-input').value || '').trim();
@@ -3126,7 +3247,11 @@
       }
     });
 
-    renderAll();
+    try {
+      renderAll();
+    } finally {
+      hidePreloader();
+    }
     initBackendSync();
   }
 

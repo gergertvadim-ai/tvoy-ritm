@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tvoy-ritm-v3';
+const CACHE_NAME = 'tvoy-ritm-v4';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

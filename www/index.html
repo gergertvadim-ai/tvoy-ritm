@@ -14,6 +14,30 @@
   <meta name="apple-mobile-web-app-title" content="ТВОЙ РИТМ" />
 </head>
 <body>
+  <!-- МГНОВЕННЫЙ ПРЕЛОАДЕР (без искусственной задержки и с защитой от зависания) -->
+  <div id="app-preloader" class="app-preloader" role="status" aria-label="Загрузка приложения">
+    <div class="preloader-inner">
+      <img src="icons/app-icon.svg" alt="" class="preloader-logo" />
+      <div class="preloader-title">ТВОЙ <span>РИТМ</span></div>
+      <div class="preloader-bar"><div class="preloader-bar-fill"></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('tvoy_ritm_state_v4');
+        var st = raw ? JSON.parse(raw) : null;
+        var g = st && st.userProfile && st.userProfile.gender === 'female' ? 'female' : 'male';
+        document.documentElement.setAttribute('data-theme', g);
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', g === 'female' ? '#0E0B10' : '#0B0D10');
+      } catch (_) {}
+      setTimeout(function () {
+        var el = document.getElementById('app-preloader');
+        if (el && !el.classList.contains('hidden')) el.classList.add('is-done');
+      }, 2800);
+    })();
+  </script>
   <div id="app" class="app-shell">
 
     <!-- 1. ЭКРАН ПРИВЕТСТВИЯ -->
@@ -126,19 +150,19 @@
 
         <div class="card" style="padding:14px; margin-bottom:12px;">
           <div class="section-row">
-            <span class="field-label">6. Ограничения и противопоказания</span>
+            <span class="field-label">6. Фильтр движений (что исключить)</span>
           </div>
           <div id="onb-contra-selector" class="onb-chip-grid">
-            <button type="button" class="onb-chip active" data-contra="none">Ограничений нет</button>
-            <button type="button" class="onb-chip" data-contra="no_back_pain">Бережно к спине / пояснице</button>
-            <button type="button" class="onb-chip" data-contra="no_knees">Бережно к коленям</button>
-            <button type="button" class="onb-chip" data-contra="no_cardio_jumps">Без прыжков и высокого пульса</button>
-            <button type="button" class="onb-chip" data-contra="no_wrists">Бережно к запястьям</button>
-            <button type="button" class="onb-chip" data-contra="no_shoulders">Бережно к плечам</button>
-            <button type="button" class="onb-chip" data-contra="no_neck">Бережно к шее</button>
+            <button type="button" class="onb-chip active" data-contra="none">Без ограничений</button>
+            <button type="button" class="onb-chip" data-contra="no_back_pain">Без осевой нагрузки на спину</button>
+            <button type="button" class="onb-chip" data-contra="no_knees">Без глубоких приседаний</button>
+            <button type="button" class="onb-chip" data-contra="no_cardio_jumps">Без прыжков</button>
+            <button type="button" class="onb-chip" data-contra="no_wrists">Без планок на ладонях</button>
+            <button type="button" class="onb-chip" data-contra="no_shoulders">Без жимов над головой</button>
+            <button type="button" class="onb-chip" data-contra="no_neck">Без нагрузки на шею</button>
           </div>
           <p class="muted-hint" style="margin-top:8px;">
-            Фильтр носит рекомендательный характер и не заменяет консультацию врача.
+            Просто настрой удобный фильтр движений — это рекомендательная опция.
           </p>
         </div>
 
@@ -242,6 +266,7 @@
               ▶ Начать тренировку
             </button>
           </div>
+          <p id="workout-trial-hint" class="muted-hint workout-trial-hint hidden"></p>
         </div>
       </main>
 
@@ -424,7 +449,7 @@
           <p id="settings-action-feedback" class="accent-text mb-12" style="font-size:12px; font-weight:700;"></p>
           <div class="backup-actions">
             <button id="btn-sync-now" class="btn-secondary" type="button">☁ Синхронизировать</button>
-            <button id="btn-export-json" class="btn-ghost-sm" type="button">Экспорт JSON</button>
+            <button id="btn-export-json" class="btn-ghost-sm" type="button">Скачать копию</button>
           </div>
         </div>
 
@@ -432,7 +457,8 @@
           <h3 class="card-title">Аккаунт и подписка</h3>
           <p id="settings-account-status" class="setting-desc mb-12">Автономный режим (данные сохраняются на устройстве)</p>
           <div class="backup-actions mb-12">
-            <button id="btn-open-auth-modal" class="btn-secondary" type="button">🔐 Войти через VK ID</button>
+            <button id="btn-open-auth-modal" class="btn-secondary" type="button">Войти через VK ID</button>
+            <button id="btn-logout-account" class="btn-ghost-sm hidden" type="button">Выйти из аккаунта</button>
             <button id="btn-open-paywall" class="btn-primary" type="button">💎 Тарифы PRO</button>
           </div>
           <div class="legal-links-list">
@@ -521,8 +547,8 @@
           <button id="btn-open-tech-modal" class="btn-secondary btn-tech-modal" type="button">
             📐 Схема выполнения
           </button>
-          <a id="btn-youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube">
-            ▶ Видео на YouTube
+          <a id="btn-youtube-link" href="https://rutube.ru" target="_blank" rel="noopener noreferrer" class="btn-rutube">
+            ▶ Видео на RuTube
           </a>
         </div>
       </div>
@@ -569,6 +595,8 @@
           <span id="complete-dessert-emoji">🔥</span>
           <span id="complete-dessert-text">+0,0 порции в копилку</span>
         </div>
+
+        <p id="complete-next-hint" class="complete-next-hint hidden"></p>
 
         <p class="complete-disclaimer">
           * Количество сожжённых калорий указано среднее и рассчитывается ориентировочно по объёму и интенсивности выбранной программы.
@@ -618,8 +646,8 @@
           <p id="modal-ex-tips" class="modal-block-text"></p>
         </div>
 
-        <a id="modal-youtube-btn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-rutube btn-full">
-          ▶ Открыть подборку видео на YouTube
+        <a id="modal-youtube-btn" href="https://rutube.ru" target="_blank" rel="noopener noreferrer" class="btn-rutube btn-full">
+          ▶ Открыть подборку видео на RuTube
         </a>
       </div>
     </div>
@@ -712,15 +740,20 @@
         </div>
         <div class="auth-consents">
           <label class="consent-check mb-10">
-            <input id="auth-consent-privacy" type="checkbox" checked />
+            <input id="auth-consent-privacy" type="checkbox" />
             <span>Даю согласие на обработку персональных данных в соответствии с <button type="button" class="legal-inline-link" data-open-legal="privacy">Политикой конфиденциальности (152-ФЗ)</button>.</span>
           </label>
           <label class="consent-check mb-12">
-            <input id="auth-consent-terms" type="checkbox" checked />
+            <input id="auth-consent-terms" type="checkbox" />
             <span>Принимаю <button type="button" class="legal-inline-link" data-open-legal="terms">Оферту</button> и <button type="button" class="legal-inline-link" data-open-legal="medical">отказ от медицинской ответственности</button>.</span>
           </label>
         </div>
-        <button id="btn-vkid-login" class="btn-vk btn-full mb-12" type="button">Войти через VK ID</button>
+        <button id="btn-vkid-login" class="btn-vk btn-vk-brand btn-full mb-12" type="button">
+          <svg class="vk-logo-svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.77 16.5c-4.7 0-7.38-3.22-7.49-8.58h2.35c.08 3.93 1.81 5.6 3.19 5.94V7.92h2.21v3.39c1.36-.15 2.79-1.69 3.27-3.39h2.21c-.37 2.1-1.92 3.64-3.02 4.28 1.1.51 2.86 1.86 3.53 4.3h-2.44c-.52-1.63-1.83-2.9-3.55-3.07v3.07h-.26z"/>
+          </svg>
+          <span>Войти через VK ID</span>
+        </button>
         <p id="auth-modal-feedback" class="setting-desc auth-feedback"></p>
         <button id="btn-toggle-alt-auth" class="btn-ghost-sm btn-full auth-alt-toggle" type="button" aria-expanded="false">Другие варианты входа</button>
         <div id="auth-alt-panel" class="form-stack hidden">
@@ -738,42 +771,43 @@
     <div id="modal-paywall" class="modal-backdrop hidden">
       <div class="modal-card paywall-modal-card">
         <div class="modal-header" style="margin-bottom:8px;">
-          <span class="paywall-eyebrow">🔥 ПЕРВЫЕ 3 ТРЕНИРОВКИ БЕСПЛАТНО</span>
+          <span id="paywall-eyebrow" class="paywall-eyebrow">🔥 ПЕРВЫЕ 3 ТРЕНИРОВКИ БЕСПЛАТНО</span>
           <button class="modal-close" data-close-modal="modal-paywall" type="button">✕</button>
         </div>
         <h3 id="paywall-headline" class="paywall-headline">Твоя программа готова — держи ритм без границ</h3>
-        <p class="setting-desc mb-12">Попробуй 3 тренировки бесплатно, затем выбери удобный тариф.</p>
+        <p id="paywall-subline" class="setting-desc mb-12">Попробуй 3 тренировки бесплатно, затем выбери удобный тариф.</p>
 
         <div class="paywall-benefits mb-12">
-          <div class="paywall-benefit"><span>✓</span><span>117 упражнений и 3-фазные схемы (в т.ч. все 66 замен)</span></div>
-          <div class="paywall-benefit"><span>✓</span><span>12 видов домашнего инвентаря и фильтр противопоказаний</span></div>
-          <div class="paywall-benefit"><span>✓</span><span>Точный расчёт ккал с учётом пола, замен и пропусков</span></div>
-          <div class="paywall-benefit"><span>✓</span><span>200 мотивационных фраз с именем и 12 достижений</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>Подстраивается под дом: 12 видов инвентаря и бережные замены</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>Наглядные 3-фазные схемы и видеоразборы на RuTube</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>Честный расчёт калорий с учётом пола, замен и пропусков</span></div>
+          <div class="paywall-benefit"><span>✓</span><span>Персональная мотивация и 12 достижений, чтобы не бросить</span></div>
         </div>
+        <p class="paywall-trust-line">72 программы · 117 упражнений · Работает офлайн · Серверы в РФ</p>
 
         <div id="paywall-tariffs-list" class="paywall-tariffs">
           <button type="button" class="tariff-card" data-plan="monthly_299" data-cta="Оформить Месяц PRO · 299 ₽">
             <div style="text-align:left;">
               <div class="tariff-title">Месяц PRO</div>
-              <div class="tariff-sub">Гибкий старт на 30 дней</div>
+              <div class="tariff-sub">~10 ₽ в день · гибкий старт</div>
             </div>
             <div class="tariff-price">299 ₽<span>/мес</span></div>
           </button>
           <button type="button" class="tariff-card featured selected" data-plan="yearly_1490" data-cta="Выбрать Год PRO · 1 490 ₽">
             <div style="text-align:left;">
-              <div class="tariff-badge">Выгода 58% · Хит</div>
+              <div class="tariff-badge">Хит · Выгода 58%</div>
               <div class="tariff-title">Год PRO</div>
               <div class="tariff-sub">Всего ~124 ₽ в месяц</div>
             </div>
             <div class="tariff-price">1 490 ₽<span>/год</span></div>
           </button>
-          <button type="button" class="tariff-card" data-plan="lifetime" data-cta="Забрать Навсегда · 2 490 ₽">
+          <button type="button" class="tariff-card" data-plan="lifetime" data-cta="Забрать Навсегда · 3 490 ₽">
             <div style="text-align:left;">
-              <div class="tariff-badge">Акция запуска</div>
+              <div class="tariff-badge">Спеццена для первых</div>
               <div class="tariff-title">Навсегда</div>
               <div class="tariff-sub">Один платёж — доступ навсегда</div>
             </div>
-            <div class="tariff-price">2 490 ₽<span></span></div>
+            <div class="tariff-price">3 490 ₽<span></span></div>
           </button>
         </div>
 
@@ -781,10 +815,17 @@
           Выбрать Год PRO · 1 490 ₽
         </button>
         <button id="btn-paywall-try-free" class="btn-skip-welcome mt-14" type="button" style="width:100%;">
-          Начать с 3 бесплатных тренировок
+          Продолжить бесплатно
         </button>
-        <p id="paywall-status-note" class="muted-hint" style="text-align:center; margin-top:8px;">
-          История, достижения и разминка всегда бесплатны. Оплата через RuStore Pay подключается при публикации.
+        <div class="paywall-meta-actions">
+          <button id="btn-paywall-restore" type="button" class="legal-inline-link">Восстановить покупки</button>
+          <span>·</span>
+          <button type="button" class="legal-inline-link" data-open-legal="terms">Оферта</button>
+          <span>·</span>
+          <button type="button" class="legal-inline-link" data-open-legal="privacy">Политика</button>
+        </div>
+        <p id="paywall-status-note" class="muted-hint" style="text-align:center; margin-top:6px;">
+          История, достижения и разминка всегда бесплатны. Подписку можно отменить в любой момент.
         </p>
       </div>
     </div>

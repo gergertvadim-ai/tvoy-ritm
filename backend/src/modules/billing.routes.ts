@@ -19,9 +19,9 @@ const PLAN_DAYS: Record<string, number | null> = {
 const FREE_TRIAL_WORKOUTS = 3;
 
 export const TARIFFS = [
-  { id: 'monthly_299', title: 'Месяц PRO', priceRub: 299, periodLabel: 'в месяц', badge: null },
-  { id: 'yearly_1490', title: 'Год PRO', priceRub: 1490, periodLabel: 'в год (~124 ₽/мес)', badge: 'Выгода 58%' },
-  { id: 'lifetime', title: 'Навсегда', priceRub: 2490, periodLabel: 'один раз', badge: 'Акция запуска' }
+  { id: 'monthly_299', title: 'Месяц PRO', priceRub: 299, periodLabel: 'в месяц (~10 ₽/день)', badge: null },
+  { id: 'yearly_1490', title: 'Год PRO', priceRub: 1490, periodLabel: 'в год (~124 ₽/мес)', badge: 'Хит · Выгода 58%' },
+  { id: 'lifetime', title: 'Навсегда', priceRub: 3490, periodLabel: 'один раз', badge: 'Спеццена запуска' }
 ];
 
 export async function registerBillingAndLegalRoutes(app: FastifyInstance): Promise<void> {

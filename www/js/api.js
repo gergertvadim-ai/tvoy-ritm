@@ -19,9 +19,9 @@
       medicalUrl: 'https://tvoyritm.ru/medical'
     },
     tariffs: [
-      { id: 'monthly_299', title: 'Месяц PRO', priceRub: 299, periodLabel: 'в месяц', badge: null },
-      { id: 'yearly_1490', title: 'Год PRO', priceRub: 1490, periodLabel: 'в год (~124 ₽/мес)', badge: 'Выгода 58%' },
-      { id: 'lifetime', title: 'Навсегда', priceRub: 2490, periodLabel: 'один раз', badge: 'Акция запуска' }
+      { id: 'monthly_299', title: 'Месяц PRO', priceRub: 299, periodLabel: 'в месяц (~10 ₽/день)', badge: null },
+      { id: 'yearly_1490', title: 'Год PRO', priceRub: 1490, periodLabel: 'в год (~124 ₽/мес)', badge: 'Хит · Выгода 58%' },
+      { id: 'lifetime', title: 'Навсегда', priceRub: 3490, periodLabel: 'один раз', badge: 'Спеццена запуска' }
     ]
   };
 
@@ -412,6 +412,31 @@
     return res;
   }
 
+  async function migrateLocal(history, measurements) {
+    const workouts = (Array.isArray(history) ? history : []).map((w) => ({
+      clientUuid: w.clientUuid || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12)),
+      date: w.date || new Date().toISOString().slice(0, 10),
+      hour: typeof w.hour === 'number' ? w.hour : 12,
+      title: String(w.title || 'Тренировка').slice(0, 160),
+      stage: Number(w.stage) >= 1 && Number(w.stage) <= 3 ? Number(w.stage) : 1,
+      level: String(w.level || 'Опытный').slice(0, 40),
+      durationMin: Number(w.durationMin) || 30,
+      kcal: Number(w.kcal) || 0,
+      plannedKcal: w.plannedKcal !== undefined ? Number(w.plannedKcal) : undefined,
+      skippedCount: Number(w.skippedCount) || 0,
+      skippedNames: Array.isArray(w.skippedNames) ? w.skippedNames.slice(0, 20) : []
+    }));
+    const meas = (Array.isArray(measurements) ? measurements : []).map((m) => ({
+      date: m.date || new Date().toISOString().slice(0, 10),
+      weight: m.weight ? Number(m.weight) : null,
+      waist: m.waist ? Number(m.waist) : null,
+      chest: m.chest ? Number(m.chest) : null,
+      hips: m.hips ? Number(m.hips) : null
+    }));
+    if (!workouts.length && !meas.length) return { ok: true, skipped: true };
+    return apiFetch('/api/v1/workouts/migrate', { method: 'POST', body: { workouts, measurements: meas } });
+  }
+
   async function getBillingStatus() {
     return apiFetch('/api/v1/billing/status');
   }
@@ -436,6 +461,7 @@
     saveOnboarding,
     patchProfile,
     completeWorkout,
+    migrateLocal,
     exportAccount,
     deleteAccount,
     getBillingStatus
