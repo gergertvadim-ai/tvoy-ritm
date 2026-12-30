@@ -14,9 +14,9 @@
     vkClientIdAndroid: '55005298',
     vkRedirectUri: 'https://tvoy-ritm-api-vadim998877.msk1.amvera.tech/auth/vk',
     legal: {
-      privacyUrl: 'https://tvoyritm.ru/privacy',
-      termsUrl: 'https://tvoyritm.ru/terms',
-      medicalUrl: 'https://tvoyritm.ru/medical'
+      privacyUrl: 'https://gergertvadim-ai.github.io/tvoy-ritm/legal/privacy.html',
+      termsUrl: 'https://gergertvadim-ai.github.io/tvoy-ritm/legal/terms.html',
+      medicalUrl: 'https://gergertvadim-ai.github.io/tvoy-ritm/legal/medical.html'
     },
     tariffs: [
       { id: 'monthly_299', title: 'Месяц PRO', priceRub: 299, periodLabel: 'в месяц (~10 ₽/день)', badge: null },
