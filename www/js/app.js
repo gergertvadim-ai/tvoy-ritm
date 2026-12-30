@@ -621,7 +621,24 @@
     return (Array.isArray(state.history) ? state.history.length : 0) < FREE_TRIAL_WORKOUTS;
   }
 
+  let preloaderTimer = null;
+  function showPreloader(text) {
+    const el = byId('app-preloader');
+    const lbl = byId('preloader-label');
+    if (lbl && text) lbl.textContent = text;
+    if (el) el.classList.remove('is-done');
+    if (preloaderTimer) clearTimeout(preloaderTimer);
+    preloaderTimer = setTimeout(() => {
+      const target = byId('app-preloader');
+      if (target) target.classList.add('is-done');
+    }, 12000);
+  }
+
   function hidePreloader() {
+    if (preloaderTimer) {
+      clearTimeout(preloaderTimer);
+      preloaderTimer = null;
+    }
     const el = byId('app-preloader');
     if (el) el.classList.add('is-done');
   }
@@ -867,6 +884,7 @@
     if (!hasPendingHint) return false;
 
     vkCallbackInFlight = true;
+    showPreloader('Выполняем вход через VK ID…');
     try {
       const cb = await apiClient.completeVkIdCallbackIfPresent(undefined, customSearch);
       if (!cb) return false;
@@ -915,6 +933,7 @@
       if (authModal) authModal.classList.remove('hidden');
     } finally {
       vkCallbackInFlight = false;
+      hidePreloader();
     }
     return false;
   }
@@ -1197,7 +1216,11 @@
 
       ctx.fillStyle = '#C8D0DC';
       ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-      const words = ach.shareHeadline.split(' ');
+      const isFem = profile.gender === 'female';
+      const rawHeadline = isFem
+        ? ach.shareHeadline.replace(/\bПрошёл\b/g, 'Прошла').replace(/\bзакрыл\b/g, 'закрыла')
+        : ach.shareHeadline;
+      const words = rawHeadline.split(' ');
       let line = '';
       let y = 595;
       for (let i = 0; i < words.length; i++) {
@@ -1225,6 +1248,10 @@
         w / 2,
         769
       );
+
+      ctx.fillStyle = '#8592A6';
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText('ТВОЙ РИТМ · Доступно в RuStore', w / 2, 838);
     };
 
     const img = new Image();
@@ -1313,15 +1340,60 @@
     statusEl.textContent = 'Прямой шеринг картинки не поддержан — файл PNG сохранён на устройство.';
   }
 
-  function downloadAchievementImage() {
+  async function downloadAchievementImage() {
     if (!selectedAchievement) return;
+    const filename = `ritm-${selectedAchievement.id}.png`;
+    const statusEl = byId('ach-share-status');
     const canvas = byId('ach-share-canvas');
+    const dataUrl = canvas.toDataURL('image/png');
+    const base64Data = dataUrl.split(',')[1];
+
+    // 1. НАТИВНОЕ СОХРАНЕНИЕ ВНУТРИ ANDROID APK (CAPACITOR)
+    const cap = window.Capacitor;
+    const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    if (isNative && cap.Plugins && cap.Plugins.Filesystem) {
+      const fsPlugin = cap.Plugins.Filesystem;
+      const targets = [
+        { directory: 'EXTERNAL_STORAGE', path: `Pictures/TvoyRitm/${filename}`, label: 'Галерею (Pictures/TvoyRitm)' },
+        { directory: 'DOCUMENTS', path: `TvoyRitm/${filename}`, label: 'Документы/TvoyRitm' }
+      ];
+      for (const t of targets) {
+        try {
+          await fsPlugin.writeFile({
+            path: t.path,
+            data: base64Data,
+            directory: t.directory,
+            recursive: true
+          });
+          if (statusEl) statusEl.textContent = `✓ Сохранено в ${t.label}!`;
+          return;
+        } catch (err) {
+          console.warn('Gallery save attempt failed:', t.directory, err);
+        }
+      }
+      // Запасной нативный путь: системное меню «Поделиться / Сохранить»
+      if (cap.Plugins.Share) {
+        try {
+          const saved = await fsPlugin.writeFile({ path: filename, data: base64Data, directory: 'CACHE' });
+          await cap.Plugins.Share.share({
+            title: `Сохранить · ${selectedAchievement.title}`,
+            url: saved.uri,
+            dialogTitle: 'Сохранить в галерею'
+          });
+          if (statusEl) statusEl.textContent = 'Выберите «Сохранить изображение» в открывшемся меню.';
+          return;
+        } catch (_) {}
+      }
+    }
+
+    // 2. ВЕБ / ДЕСКТОП
     const link = document.createElement('a');
-    link.download = `ritm-${selectedAchievement.id}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.download = filename;
+    link.href = dataUrl;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    if (statusEl) statusEl.textContent = '✓ Карточка PNG сохранена на устройство!';
   }
 
   function renderAchievements() {
@@ -2646,7 +2718,9 @@
             chocolate: { name: 'Плитка шоколада', emoji: '🍫', kcalPerUnit: 540, titleLabel: 'Шоколад в копилке', unitNominative: 'плитка шоколада', unitGenitive: 'плитки шоколада', unitPlural: 'плиток шоколада' }
           };
           const guiltySel = byId('onb-guilty-select');
-          const pickedGuilty = guiltySel && guiltyMap[guiltySel.value] ? guiltyMap[guiltySel.value] : null;
+          const pickedGuilty = profile.guiltyPleasure && profile.guiltyPleasure.name
+            ? profile.guiltyPleasure
+            : (guiltySel && guiltyMap[guiltySel.value] ? guiltyMap[guiltySel.value] : null);
 
           if (pickedName) profile.userName = pickedName;
           if (pickedGender === 'male' || pickedGender === 'female') {
@@ -2885,7 +2959,17 @@
     const completeShareBtn = byId('btn-complete-share');
     if (completeShareBtn) {
       completeShareBtn.addEventListener('click', async () => {
-        const text = lastWorkoutSummaryShareText || 'Закрыл тренировку в приложении ТВОЙ РИТМ!';
+        const text = lastWorkoutSummaryShareText || 'Тренировка выполнена в приложении ТВОЙ РИТМ!';
+        const cap = window.Capacitor;
+        const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+        if (isNative && cap.Plugins && cap.Plugins.Share) {
+          try {
+            await cap.Plugins.Share.share({ title: 'ТВОЙ РИТМ', text, dialogTitle: 'Поделиться результатом' });
+            return;
+          } catch (e) {
+            if (e && (e.name === 'AbortError' || String(e).includes('cancel'))) return;
+          }
+        }
         try {
           if (navigator.share) {
             await navigator.share({ title: 'ТВОЙ РИТМ', text });
@@ -3204,6 +3288,7 @@
           if (fb) fb.textContent = 'Сервер ещё не подключён — приложение продолжает работать офлайн.';
           return;
         }
+        showPreloader('Открываем VK ID…');
         window.RitmApi.startVkIdLogin(consents);
       });
     }
@@ -3309,6 +3394,146 @@
         apiClient.flushSyncQueue().catch(() => {});
       }
     });
+
+    // КАСТОМНАЯ «ЛЮБИМАЯ ВКУСНЯШКА» + 100 ИКОНОК (онбординг + настройки)
+    const GUILTY_100_EMOJIS = [
+      '🍰','🎂','🧁','🥧','🍮','🍩','🍪','🍫','🍬','🍭',
+      '🍯','🥐','🥨','🥖','🍞','🥞','🧇','🥯','🧈','🧀',
+      '🍕','🍔','🍟','🌭','🥪','🌮','🌯','🥙','🧆','🥟',
+      '🍜','🍝','🍛','🍣','🍱','🍚','🍙','🍘','🍢','🍤',
+      '🍦','🍧','🍨','🍿','🥜','🌰','🍓','🍒','🍑','🥭',
+      '🍍','🍌','🍎','🍏','🍐','🍊','🍋','🍉','🍇','🫐',
+      '🥝','🍈','🥥','🥑','🍅','🥕','🌽','🥦','🥗','🍳',
+      '🥓','🥩','🍗','🍖','🦴','🌭','🍔','🍟','🍕','🥪',
+      '☕','🍵','🧋','🥤','🧃','🥛','🍼','🍫','🍺','🍷',
+      '🍸','🍹','🥂','🍾','🧊','🥄','🍽','🔥','⭐','💚'
+    ];
+    // Убеждаемся, что ровно 100 иконок без повторов в видимом списке
+    const GUILTY_EMOJIS_UNIQUE = Array.from(new Set([
+      ...GUILTY_100_EMOJIS,
+      '🥧','🍰','🧇','🥞','🍇','🍓','🍒','🍊','🍋','🍌','🍍','🥭','🍎','🍐','🍑','🍈','🥝','🍅','🥥','🍆',
+      '🥔','🥒','🥬','🌶','🫑','🧄','🧅','🍄','🥐','🍞','🥖','🫓','🥨','🥯','🧀','🥚','🍳','🧈','🥞','🧇',
+      '🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🥪','🥙','🧆','🌮','🌯','🫔','🥗','🥘','🫕','🥫','🍝','🍜',
+      '🍲','🍛','🍣','🍱','🥟','🦪','🍤','🍙','🍚','🍘','🍥','🥠','🥮','🍢','🍡','🍧','🍨','🍦','🧁','🎂',
+      '🍰','🍮','🍭','🍬','🍫','🍿','🍩','🍪','🌰','🥜','🍯','🥛','☕','🫖','🍵','🧃','🥤','🧋','🍶','🍺',
+      '🥂','🍷','🥃','🍸','🍹','🧉','🍾','🧊','🍓','🍑'
+    ])).slice(0, 100);
+    const GUILTY_PRESET_LIST = [
+      { id: 'cake', emoji: '🍰', name: 'Кусок торта', kcalPerUnit: 400, unitGenitive: 'куска торта' },
+      { id: 'coffee', emoji: '☕', name: 'Кофе с десертом', kcalPerUnit: 250, unitGenitive: 'кофе с десертом' },
+      { id: 'pizza', emoji: '🍕', name: 'Кусок пиццы', kcalPerUnit: 300, unitGenitive: 'куска пиццы' },
+      { id: 'burger', emoji: '🍔', name: 'Бургер', kcalPerUnit: 500, unitGenitive: 'бургера' },
+      { id: 'chocolate', emoji: '🍫', name: 'Плитка шоколада', kcalPerUnit: 540, unitGenitive: 'плитки шоколада' },
+      { id: 'donut', emoji: '🍩', name: 'Пончик', kcalPerUnit: 280, unitGenitive: 'пончика' },
+      { id: 'icecream', emoji: '🍦', name: 'Мороженое', kcalPerUnit: 220, unitGenitive: 'порции мороженого' },
+      { id: 'sushi', emoji: '🍣', name: 'Порция роллов', kcalPerUnit: 380, unitGenitive: 'порции роллов' }
+    ];
+    let selectedCustomEmoji = (profile.guiltyPleasure && profile.guiltyPleasure.emoji) || '🍰';
+
+    const updateGuiltyPreviews = () => {
+      const gp = (state.userProfile && state.userProfile.guiltyPleasure) || profile.guiltyPleasure || GUILTY_PRESET_LIST[0];
+      const onbPrev = byId('onb-guilty-preview');
+      const setPrev = byId('settings-guilty-preview');
+      if (onbPrev) onbPrev.textContent = `${gp.emoji || '🍰'} ${gp.name || 'Вкусняшка'} · ${gp.kcalPerUnit || 300} ккал`;
+      if (setPrev) setPrev.textContent = `${gp.emoji || '🍰'} ${gp.kcalPerUnit || 300} ккал`;
+    };
+    updateGuiltyPreviews();
+
+    const applyGuiltyChoice = async (gpObj) => {
+      profile.guiltyPleasure = { ...gpObj };
+      state.userProfile = { ...(state.userProfile || {}), guiltyPleasure: { ...gpObj } };
+      updateGuiltyPreviews();
+      const modal = byId('modal-guilty-picker');
+      if (modal) modal.classList.add('hidden');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      renderAll();
+      if (window.RitmApi && window.RitmApi.isConfigured() && window.RitmApi.getSession()) {
+        window.RitmApi.patchProfile({ guiltyPleasure: profile.guiltyPleasure }).catch(() => {});
+      }
+    };
+
+    const renderGuiltyPicker = () => {
+      const presetsBox = byId('guilty-presets-panel');
+      const emojiGrid = byId('guilty-emoji-grid');
+      const curGp = (state.userProfile && state.userProfile.guiltyPleasure) || profile.guiltyPleasure || GUILTY_PRESET_LIST[0];
+      if (presetsBox) {
+        presetsBox.innerHTML = '';
+        GUILTY_PRESET_LIST.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `guilty-preset-btn${curGp.name === p.name ? ' active' : ''}`;
+          btn.innerHTML = `<span>${p.emoji} ${p.name}</span><span class="guilty-preset-kcal">${p.kcalPerUnit} ккал</span>`;
+          btn.addEventListener('click', () => applyGuiltyChoice(p));
+          presetsBox.appendChild(btn);
+        });
+      }
+      if (emojiGrid && emojiGrid.children.length === 0) {
+        GUILTY_EMOJIS_UNIQUE.forEach((em) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `guilty-emoji-btn${em === selectedCustomEmoji ? ' active' : ''}`;
+          b.textContent = em;
+          b.addEventListener('click', () => {
+            selectedCustomEmoji = em;
+            const prev = byId('guilty-selected-emoji');
+            if (prev) prev.textContent = em;
+            emojiGrid.querySelectorAll('.guilty-emoji-btn').forEach((x) => x.classList.toggle('active', x.textContent === em));
+          });
+          emojiGrid.appendChild(b);
+        });
+      }
+      const nameInp = byId('inp-guilty-name');
+      const kcalInp = byId('inp-guilty-kcal');
+      const emPrev = byId('guilty-selected-emoji');
+      if (nameInp && !nameInp.value && curGp.name) nameInp.value = curGp.name;
+      if (kcalInp && !kcalInp.value && curGp.kcalPerUnit) kcalInp.value = String(curGp.kcalPerUnit);
+      if (emPrev) emPrev.textContent = selectedCustomEmoji;
+    };
+
+    const openGuiltyPicker = () => {
+      renderGuiltyPicker();
+      const modal = byId('modal-guilty-picker');
+      if (modal) modal.classList.remove('hidden');
+    };
+    const onbGuiltyBtn = byId('btn-onb-pick-guilty');
+    const setGuiltyBtn = byId('btn-settings-pick-guilty');
+    if (onbGuiltyBtn) onbGuiltyBtn.addEventListener('click', openGuiltyPicker);
+    if (setGuiltyBtn) setGuiltyBtn.addEventListener('click', openGuiltyPicker);
+
+    document.querySelectorAll('#guilty-mode-tabs .seg-btn').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const mode = tab.dataset.guiltyTab;
+        document.querySelectorAll('#guilty-mode-tabs .seg-btn').forEach((t) => t.classList.toggle('active', t === tab));
+        const pPanel = byId('guilty-presets-panel');
+        const cPanel = byId('guilty-custom-panel');
+        if (pPanel) pPanel.classList.toggle('hidden', mode !== 'presets');
+        if (cPanel) cPanel.classList.toggle('hidden', mode !== 'custom');
+      });
+    });
+
+    const saveCustomGuiltyBtn = byId('btn-save-custom-guilty');
+    if (saveCustomGuiltyBtn) {
+      saveCustomGuiltyBtn.addEventListener('click', () => {
+        const name = (byId('inp-guilty-name')?.value || '').trim();
+        const kcal = Number(byId('inp-guilty-kcal')?.value || 0);
+        const fb = byId('guilty-custom-feedback');
+        if (!name || name.length < 2) {
+          if (fb) fb.textContent = 'Введите название вкусняшки (хотя бы 2 буквы).';
+          return;
+        }
+        if (!Number.isFinite(kcal) || kcal < 10 || kcal > 5000) {
+          if (fb) fb.textContent = 'Укажите калорийность от 10 до 5000 ккал.';
+          return;
+        }
+        if (fb) fb.textContent = '';
+        applyGuiltyChoice({
+          emoji: selectedCustomEmoji || '🍰',
+          name: name.slice(0, 40),
+          kcalPerUnit: Math.round(kcal),
+          unitGenitive: name.slice(0, 40).toLowerCase()
+        });
+      });
+    }
 
     try {
       renderAll();

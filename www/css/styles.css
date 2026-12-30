@@ -2033,10 +2033,135 @@ input:checked + .slider:before {
   gap: 12px;
 }
 
+.preloader-logo-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preloader-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  border: 2px solid var(--accent-lime, #C8FF00);
+  opacity: 0.65;
+  animation: preloaderRing 1.35s ease-out infinite;
+}
+
 .preloader-logo {
+  position: relative;
   width: 58px;
   height: 58px;
   border-radius: 16px;
+  animation: preloaderPulse 1.35s ease-in-out infinite;
+}
+
+.preloader-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary, #9AA4B5);
+  text-align: center;
+}
+
+@keyframes preloaderPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes preloaderRing {
+  0% { transform: scale(0.88); opacity: 0.7; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+.guilty-trigger-btn {
+  justify-content: space-between !important;
+  padding: 12px 14px;
+}
+
+.guilty-trigger-arrow {
+  color: var(--accent-lime);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.guilty-modal-card {
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+
+.guilty-presets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guilty-preset-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guilty-preset-btn.active {
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-dim);
+}
+
+.guilty-preset-kcal {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.guilty-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.guilty-emoji-btn {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.guilty-emoji-btn.active {
+  border-color: var(--accent-lime);
+  background: var(--accent-lime-dim);
+}
+
+.reps-target {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--accent-lime);
+  letter-spacing: -0.02em;
+  text-align: center;
+  padding: 16px 8px;
 }
 
 .preloader-title {

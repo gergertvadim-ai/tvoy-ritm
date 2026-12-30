@@ -14,11 +14,15 @@
   <meta name="apple-mobile-web-app-title" content="ТВОЙ РИТМ" />
 </head>
 <body>
-  <!-- МГНОВЕННЫЙ ПРЕЛОАДЕР (без искусственной задержки и с защитой от зависания) -->
+  <!-- МГНОВЕННЫЙ ПРЕЛОАДЕР С ПУЛЬСОМ ИКОНКИ (старт + вход через VK ID + синхронизация) -->
   <div id="app-preloader" class="app-preloader" role="status" aria-label="Загрузка приложения">
     <div class="preloader-inner">
-      <img src="icons/app-icon.svg" alt="" class="preloader-logo" />
+      <div class="preloader-logo-wrap">
+        <div class="preloader-pulse-ring"></div>
+        <img src="icons/app-icon.svg" alt="" class="preloader-logo" />
+      </div>
       <div class="preloader-title">ТВОЙ <span>РИТМ</span></div>
+      <p id="preloader-label" class="preloader-label">Загружаем приложение…</p>
       <div class="preloader-bar"><div class="preloader-bar-fill"></div></div>
     </div>
   </div>
@@ -170,7 +174,11 @@
           <div class="section-row">
             <span class="field-label">7. Любимая «вкусняшка» (по желанию)</span>
           </div>
-          <select id="onb-guilty-select" class="select-input btn-full">
+          <button id="btn-onb-pick-guilty" type="button" class="btn-secondary btn-full guilty-trigger-btn">
+            <span id="onb-guilty-preview">🍰 Кусок торта · 400 ккал</span>
+            <span class="guilty-trigger-arrow">Изменить ›</span>
+          </button>
+          <select id="onb-guilty-select" class="select-input btn-full hidden">
             <option value="cake">🍰 Кусок торта (400 ккал)</option>
             <option value="coffee">☕ Кофе с десертом (250 ккал)</option>
             <option value="pizza">🍕 Кусок пиццы (300 ккал)</option>
@@ -392,6 +400,16 @@
               <option value="120">2 мин</option>
               <option value="180">3 мин</option>
             </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">Любимая «вкусняшка»</div>
+              <div class="setting-desc">Для расчёта вкусного эквивалента калорий</div>
+            </div>
+            <button id="btn-settings-pick-guilty" type="button" class="btn-ghost-sm">
+              <span id="settings-guilty-preview">🍰 400 ккал</span>
+            </button>
           </div>
 
           <div class="setting-row">
@@ -821,6 +839,40 @@
         <p id="paywall-status-note" class="muted-hint" style="text-align:center; margin-top:6px;">
           История, достижения и разминка всегда бесплатны. Подписку можно отменить в любой момент.
         </p>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА ВЫБОРА / СОЗДАНИЯ «ЛЮБИМОЙ ВКУСНЯШКИ» (100 ИКОНОК) -->
+    <div id="modal-guilty-picker" class="modal-backdrop hidden">
+      <div class="modal-card guilty-modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">Любимая «вкусняшка»</h3>
+          <button class="modal-close" data-close-modal="modal-guilty-picker" type="button">✕</button>
+        </div>
+
+        <div class="segmented-control mb-12" id="guilty-mode-tabs">
+          <button type="button" class="seg-btn active" data-guilty-tab="presets">Из списка</button>
+          <button type="button" class="seg-btn" data-guilty-tab="custom">Своя</button>
+        </div>
+
+        <div id="guilty-presets-panel" class="guilty-presets-list"></div>
+
+        <div id="guilty-custom-panel" class="hidden">
+          <div class="form-stack mb-12">
+            <label class="form-field">
+              <span>Название (например, Круассан)</span>
+              <input id="inp-guilty-name" type="text" class="select-input btn-full" maxlength="40" placeholder="Мой десерт" />
+            </label>
+            <label class="form-field">
+              <span>Калории за 1 порцию (ккал)</span>
+              <input id="inp-guilty-kcal" type="number" class="select-input btn-full" min="10" max="5000" step="5" placeholder="320" />
+            </label>
+          </div>
+          <div class="modal-block-label mb-10">Выбери иконку (100 шт.): <span id="guilty-selected-emoji" style="font-size:18px;">🍰</span></div>
+          <div id="guilty-emoji-grid" class="guilty-emoji-grid"></div>
+          <button id="btn-save-custom-guilty" type="button" class="btn-primary btn-full mt-14">Сохранить мою вкусняшку</button>
+          <p id="guilty-custom-feedback" class="setting-desc" style="margin-top:8px; text-align:center;"></p>
+        </div>
       </div>
     </div>
 
