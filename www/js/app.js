@@ -923,7 +923,9 @@
     if (!apiClient || !apiClient.getSession()) return;
     if (bootProfile) {
       if (Number(bootProfile.stage) >= 1 && Number(bootProfile.stage) <= 3) state.stage = Number(bootProfile.stage);
-      if (typeof bootProfile.stage_workouts === 'number') state.stageWorkouts = bootProfile.stage_workouts;
+      if (bootProfile.stage_workouts !== undefined && bootProfile.stage_workouts !== null && Number.isFinite(Number(bootProfile.stage_workouts))) {
+        state.stageWorkouts = Number(bootProfile.stage_workouts) % WORKOUTS_PER_STAGE;
+      }
       if (typeof bootProfile.day_index === 'number') state.dayIndex = bootProfile.day_index;
     }
     if (!apiClient.getAnalytics) return;
@@ -948,6 +950,17 @@
         }))
         .sort((a, b) => a.date.localeCompare(b.date));
       state.history = mapped;
+
+      // Надёжная синхронизация прогресса этапа (7 из 12 / 11 из 12) даже если stage_workouts пришёл строкой или 0
+      const bpStageWorkouts = bootProfile && bootProfile.stage_workouts !== undefined && bootProfile.stage_workouts !== null
+        ? Number(bootProfile.stage_workouts)
+        : NaN;
+      const inCurrentStage = mapped.filter((w) => (Number(w.stage) || 1) === (Number(state.stage) || 1)).length;
+      if (Number.isFinite(bpStageWorkouts) && bpStageWorkouts > 0) {
+        state.stageWorkouts = bpStageWorkouts % WORKOUTS_PER_STAGE;
+      } else if (inCurrentStage > 0) {
+        state.stageWorkouts = inCurrentStage % WORKOUTS_PER_STAGE;
+      }
     }
 
     const remoteMeasures = Array.isArray(an.data.measurements) ? an.data.measurements : [];
