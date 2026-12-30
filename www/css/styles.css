@@ -1942,6 +1942,72 @@ input:checked + .slider:before {
   gap: 8px;
 }
 
+.auth-modal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.auth-modal-header {
+  position: relative;
+  width: 100%;
+  justify-content: center;
+  padding: 0 36px;
+}
+
+.auth-modal-header .modal-close {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.auth-consents {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto 4px;
+  text-align: left;
+}
+
+.auth-modal-card .btn-vk,
+.auth-modal-card .auth-alt-toggle,
+.auth-modal-card .form-stack {
+  width: 100%;
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.auth-modal-card .select-input {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.auth-feedback {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto 10px;
+  text-align: center;
+  min-height: 0;
+}
+
+.auth-feedback:empty {
+  display: none;
+}
+
+.auth-alt-toggle {
+  margin-bottom: 10px;
+  justify-content: center;
+}
+
+.auth-alt-actions {
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
 .paywall-tariffs {
   display: flex;
   flex-direction: column;

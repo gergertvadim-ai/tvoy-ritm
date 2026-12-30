@@ -216,16 +216,29 @@
   }
 
   async function completeVkIdCallbackIfPresent(consents, customSearch) {
-    const rawSearch = typeof customSearch === 'string' && customSearch
+    let rawSearch = typeof customSearch === 'string' && customSearch
       ? customSearch
       : (window.__VK_PENDING_QUERY__ || window.location.search || '');
     if (window.__VK_PENDING_QUERY__) {
       try { delete window.__VK_PENDING_QUERY__; } catch (_) { window.__VK_PENDING_QUERY__ = null; }
     }
+    // На Android WebView забираем код напрямую из нативного буфера MainActivity,
+    // чтобы не зависеть от тайминга evaluateJavascript при возврате из браузера.
+    if ((!rawSearch || rawSearch.indexOf('code=') === -1 && rawSearch.indexOf('error=') === -1)
+        && window.AndroidVkAuth && typeof window.AndroidVkAuth.consumePendingVkQuery === 'function') {
+      try {
+        const nativeQuery = String(window.AndroidVkAuth.consumePendingVkQuery() || '');
+        if (nativeQuery) rawSearch = nativeQuery;
+      } catch (_) {}
+    }
     const params = new URLSearchParams(rawSearch.startsWith('?') ? rawSearch.slice(1) : rawSearch);
+    const vkError = params.get('error');
     const code = params.get('code');
     const deviceId = params.get('device_id') || '';
     const state = params.get('state') || '';
+    if (vkError && !code) {
+      return { ok: false, error: vkError, message: `VK ID вернул ошибку: ${vkError}` };
+    }
     if (!code) return null;
 
     let pkce = null;
@@ -236,7 +249,7 @@
     } catch (_) {}
 
     if (!pkce || (pkce.state && state && pkce.state !== state)) {
-      return { ok: false, error: 'pkce_state_mismatch', message: 'Не удалось подтвердить сессию VK ID' };
+      return { ok: false, error: 'pkce_state_mismatch', message: 'Не удалось подтвердить сессию VK ID. Попробуйте войти ещё раз.' };
     }
 
     const effectiveConsents = consents || (pkce && pkce.consents) || undefined;

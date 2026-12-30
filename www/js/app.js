@@ -824,11 +824,25 @@
     }
   }
 
+  let vkCallbackInFlight = false;
   async function handleVkCallback(customSearch) {
-    if (!apiClient || !apiClient.isConfigured()) return false;
+    if (!apiClient || !apiClient.isConfigured() || vkCallbackInFlight) return false;
+    const fb = byId('auth-modal-feedback');
+    const authModal = byId('modal-auth');
+    const hasPendingHint = Boolean(
+      (typeof customSearch === 'string' && (customSearch.includes('code=') || customSearch.includes('error='))) ||
+      (window.__VK_PENDING_QUERY__ && (String(window.__VK_PENDING_QUERY__).includes('code=') || String(window.__VK_PENDING_QUERY__).includes('error='))) ||
+      (window.location.search && (window.location.search.includes('code=') || window.location.search.includes('error='))) ||
+      (window.AndroidVkAuth && typeof window.AndroidVkAuth.consumePendingVkQuery === 'function')
+    );
+    if (!hasPendingHint) return false;
+
+    vkCallbackInFlight = true;
     try {
       const cb = await apiClient.completeVkIdCallbackIfPresent(undefined, customSearch);
-      if (cb && cb.ok) {
+      if (!cb) return false;
+      if (fb) fb.textContent = 'Завершаем вход через VK ID…';
+      if (cb.ok) {
         await apiClient.flushSyncQueue().catch(() => {});
         const boot = await apiClient.bootstrap().catch(() => null);
         if (boot && boot.ok && boot.data && boot.data.profile) {
@@ -847,7 +861,7 @@
           applyProfileTheme();
         }
         refreshUserBranding();
-        const authModal = byId('modal-auth');
+        if (fb) fb.textContent = '';
         if (authModal) authModal.classList.add('hidden');
         if (!state.onboardingCompleted) {
           openOnboarding();
@@ -859,13 +873,14 @@
         }
         return true;
       }
-      if (cb && !cb.ok) {
-        const fb = byId('auth-modal-feedback');
-        if (fb) fb.textContent = cb.message || 'Не удалось завершить вход через VK ID.';
-        const authModal = byId('modal-auth');
-        if (authModal) authModal.classList.remove('hidden');
-      }
-    } catch (_) {}
+      if (fb) fb.textContent = cb.message || 'Не удалось завершить вход через VK ID.';
+      if (authModal) authModal.classList.remove('hidden');
+    } catch (err) {
+      if (fb) fb.textContent = (err && err.message) ? `Ошибка входа VK ID: ${err.message}` : 'Не удалось завершить вход через VK ID.';
+      if (authModal) authModal.classList.remove('hidden');
+    } finally {
+      vkCallbackInFlight = false;
+    }
     return false;
   }
 
@@ -2984,6 +2999,16 @@
       });
     });
 
+    const toggleAltAuthBtn = byId('btn-toggle-alt-auth');
+    const altAuthPanel = byId('auth-alt-panel');
+    if (toggleAltAuthBtn && altAuthPanel) {
+      toggleAltAuthBtn.addEventListener('click', () => {
+        const isHidden = altAuthPanel.classList.toggle('hidden');
+        toggleAltAuthBtn.setAttribute('aria-expanded', String(!isHidden));
+        toggleAltAuthBtn.textContent = isHidden ? 'Другие варианты входа' : 'Скрыть другие варианты';
+      });
+    }
+
     const vkidBtn = byId('btn-vkid-login');
     if (vkidBtn) {
       vkidBtn.addEventListener('click', () => {
@@ -3085,6 +3110,14 @@
 
     window.addEventListener('vkAuthCallback', (e) => {
       if (e && e.detail) handleVkCallback(e.detail);
+    });
+
+    window.addEventListener('focus', () => {
+      handleVkCallback();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) handleVkCallback();
     });
 
     window.addEventListener('online', () => {

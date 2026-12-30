@@ -705,27 +705,28 @@
 
     <!-- МОДАЛКА АВТОРИЗАЦИИ (VK ID + резервный логин) -->
     <div id="modal-auth" class="modal-backdrop hidden">
-      <div class="modal-card">
-        <div class="modal-header">
+      <div class="modal-card auth-modal-card">
+        <div class="modal-header auth-modal-header">
           <h3 class="modal-title">Вход в «ТВОЙ РИТМ»</h3>
           <button class="modal-close" data-close-modal="modal-auth" type="button">✕</button>
         </div>
-        <p class="setting-desc mb-12">Синхронизирует прогресс между устройствами и защищает данные на серверах в РФ (152-ФЗ).</p>
-        <label class="consent-check mb-10">
-          <input id="auth-consent-privacy" type="checkbox" />
-          <span>Даю согласие на обработку персональных данных в соответствии с <button type="button" class="legal-inline-link" data-open-legal="privacy">Политикой конфиденциальности (152-ФЗ)</button>.</span>
-        </label>
-        <label class="consent-check mb-12">
-          <input id="auth-consent-terms" type="checkbox" />
-          <span>Принимаю <button type="button" class="legal-inline-link" data-open-legal="terms">Оферту</button> и <button type="button" class="legal-inline-link" data-open-legal="medical">отказ от медицинской ответственности</button>.</span>
-        </label>
+        <div class="auth-consents">
+          <label class="consent-check mb-10">
+            <input id="auth-consent-privacy" type="checkbox" checked />
+            <span>Даю согласие на обработку персональных данных в соответствии с <button type="button" class="legal-inline-link" data-open-legal="privacy">Политикой конфиденциальности (152-ФЗ)</button>.</span>
+          </label>
+          <label class="consent-check mb-12">
+            <input id="auth-consent-terms" type="checkbox" checked />
+            <span>Принимаю <button type="button" class="legal-inline-link" data-open-legal="terms">Оферту</button> и <button type="button" class="legal-inline-link" data-open-legal="medical">отказ от медицинской ответственности</button>.</span>
+          </label>
+        </div>
         <button id="btn-vkid-login" class="btn-vk btn-full mb-12" type="button">Войти через VK ID</button>
-        <div class="auth-divider"><span>или резервный вход по паролю</span></div>
-        <div class="form-stack">
+        <p id="auth-modal-feedback" class="setting-desc auth-feedback"></p>
+        <button id="btn-toggle-alt-auth" class="btn-ghost-sm btn-full auth-alt-toggle" type="button" aria-expanded="false">Другие варианты входа</button>
+        <div id="auth-alt-panel" class="form-stack hidden">
           <input id="auth-email-input" type="email" class="select-input btn-full" placeholder="Email" />
           <input id="auth-password-input" type="password" class="select-input btn-full" placeholder="Пароль (от 8 символов)" />
-          <p id="auth-modal-feedback" class="setting-desc"></p>
-          <div class="backup-actions">
+          <div class="backup-actions auth-alt-actions">
             <button id="btn-email-login" class="btn-secondary" type="button">Войти</button>
             <button id="btn-email-register" class="btn-ghost-sm" type="button">Создать аккаунт</button>
           </div>
