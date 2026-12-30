@@ -80,7 +80,10 @@ export async function buildApp() {
     if (q.device_id) qs.set('device_id', q.device_id);
     if (q.state) qs.set('state', q.state);
     if (q.error) qs.set('error', q.error);
-    const deepLink = `ru.tvoyritm.app://auth/vk${qs.toString() ? `?${qs.toString()}` : ''}`;
+    const isAdminFlow = Boolean(q.state && q.state.startsWith('admin_'));
+    const deepLink = isAdminFlow
+      ? `https://gergertvadim-ai.github.io/tvoy-ritm/admin/${qs.toString() ? `?${qs.toString()}` : ''}`
+      : `ru.tvoyritm.app://auth/vk${qs.toString() ? `?${qs.toString()}` : ''}`;
     const safeHref = deepLink
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')

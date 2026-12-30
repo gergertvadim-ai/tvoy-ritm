@@ -741,8 +741,8 @@
         try {
           const codeVerifier = randomUrlSafe(48);
           const codeChallenge = await sha256Base64Url(codeVerifier);
-          const state = randomUrlSafe(24);
-          const redirectUri = `${window.location.origin}${window.location.pathname}`;
+          const state = `admin_${randomUrlSafe(24)}`;
+          const redirectUri = `${API_BASE}/auth/vk`;
           sessionStorage.setItem(VK_PKCE_KEY, JSON.stringify({ codeVerifier, state, redirectUri }));
           const params = new URLSearchParams({
             response_type: 'code',
