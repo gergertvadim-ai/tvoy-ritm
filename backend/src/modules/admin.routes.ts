@@ -26,20 +26,36 @@ async function requireAdmin(req: FastifyRequest, reply: FastifyReply): Promise<v
   await requireAuth(req, reply);
   if (reply.sent) return;
 
-  if (env.adminEmails.length === 0) {
+  if (env.adminEmails.length === 0 && env.adminVkIds.length === 0) {
     reply.code(403).send({
       error: 'admin_not_configured',
-      message: 'Переменная ADMIN_EMAILS не настроена на сервере'
+      message: 'На сервере не настроены ADMIN_EMAILS / ADMIN_VK_IDS'
     });
     return;
   }
 
-  const userRes = await pool.query<{ email: string | null }>(
-    'SELECT email FROM users WHERE id = $1 LIMIT 1',
+  const userRes = await pool.query<{ email: string | null; vk_ids: string[] }>(
+    `SELECT u.email,
+            COALESCE(
+              ARRAY_AGG(ui.provider_user_id) FILTER (WHERE ui.provider = 'vkid'),
+              ARRAY[]::text[]
+            ) AS vk_ids
+     FROM users u
+     LEFT JOIN user_identities ui ON ui.user_id = u.id
+     WHERE u.id = $1
+     GROUP BY u.id, u.email
+     LIMIT 1`,
     [req.authUser!.id]
   );
-  const email = (userRes.rows[0]?.email || '').trim().toLowerCase();
-  if (!email || !env.adminEmails.includes(email)) {
+
+  const row = userRes.rows[0];
+  const email = (row?.email || '').trim().toLowerCase();
+  const vkIds = Array.isArray(row?.vk_ids) ? row.vk_ids : [];
+
+  const allowedByEmail = Boolean(email && env.adminEmails.includes(email));
+  const allowedByVk = vkIds.some((id) => env.adminVkIds.includes(String(id)));
+
+  if (!allowedByEmail && !allowedByVk) {
     req.log.warn({ userId: req.authUser!.id, ip: req.ip }, 'Admin access denied');
     reply.code(403).send({ error: 'forbidden', message: 'Доступ запрещён' });
   }

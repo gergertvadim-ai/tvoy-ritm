@@ -199,6 +199,7 @@
         <input id="inp-pass" type="password" autocomplete="current-password" required />
       </div>
       <button id="btn-login" class="btn btn-primary btn-full" type="submit">Войти</button>
+      <button id="btn-login-vk" class="btn btn-secondary btn-full" type="button" style="margin-top:10px;background:#0077FF;color:#fff;border-color:#0077FF;">Войти через VK ID</button>
       <div id="login-err" class="err hidden"></div>
     </form>
   </section>
@@ -359,7 +360,9 @@
   <script>
     (function () {
       const API_BASE = 'https://tvoy-ritm-api-vadim998877.msk1.amvera.tech';
+      const VK_CLIENT_ID_WEB = '55005299';
       const TOKEN_KEY = 'tvoy_ritm_admin_token_v1';
+      const VK_PKCE_KEY = 'tvoy_ritm_admin_vk_pkce_v1';
       let currentDays = 7;
       let refreshTimer = null;
       let lastOverview = null;
@@ -723,7 +726,85 @@
         showLogin('');
       });
 
-      if (getToken()) showDash(); else showLogin('');
+      function randomUrlSafe(len = 48) {
+        const bytes = new Uint8Array(len);
+        crypto.getRandomValues(bytes);
+        return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      async function sha256Base64Url(text) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      byId('btn-login-vk').addEventListener('click', async () => {
+        try {
+          const codeVerifier = randomUrlSafe(48);
+          const codeChallenge = await sha256Base64Url(codeVerifier);
+          const state = randomUrlSafe(24);
+          const redirectUri = `${window.location.origin}${window.location.pathname}`;
+          sessionStorage.setItem(VK_PKCE_KEY, JSON.stringify({ codeVerifier, state, redirectUri }));
+          const params = new URLSearchParams({
+            response_type: 'code',
+            client_id: VK_CLIENT_ID_WEB,
+            redirect_uri: redirectUri,
+            code_challenge: codeChallenge,
+            code_challenge_method: 'S256',
+            state,
+            scope: 'vkid.personal_info email'
+          });
+          window.location.href = `https://id.vk.ru/authorize?${params.toString()}`;
+        } catch (err) {
+          showLogin(err.message || 'Не удалось запустить вход через VK ID');
+        }
+      });
+
+      async function handleVkCallbackIfPresent() {
+        const params = new URLSearchParams(window.location.search || '');
+        const vkError = params.get('error');
+        const code = params.get('code');
+        if (vkError && !code) {
+          showLogin(`VK ID вернул ошибку: ${vkError}`);
+          return true;
+        }
+        if (!code) return false;
+        const deviceId = params.get('device_id') || '';
+        const state = params.get('state') || '';
+        let pkce = null;
+        try {
+          pkce = JSON.parse(sessionStorage.getItem(VK_PKCE_KEY) || 'null');
+          sessionStorage.removeItem(VK_PKCE_KEY);
+        } catch (_) {}
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (_) {}
+        if (!pkce || (pkce.state && state && pkce.state !== state)) {
+          showLogin('Ошибка проверки сессии VK ID. Нажмите «Войти через VK ID» ещё раз.');
+          return true;
+        }
+        try {
+          const res = await api('/api/v1/auth/vkid/exchange', {
+            method: 'POST',
+            body: {
+              code,
+              codeVerifier: pkce.codeVerifier,
+              deviceId,
+              redirectUri: pkce.redirectUri
+            }
+          });
+          if (!res.accessToken) throw new Error('Токен не получен');
+          setToken(res.accessToken);
+          showDash();
+        } catch (err) {
+          showLogin(err.message || 'Не удалось завершить вход через VK ID');
+        }
+        return true;
+      }
+
+      handleVkCallbackIfPresent().then((handled) => {
+        if (handled) return;
+        if (getToken()) showDash(); else showLogin('');
+      });
     })();
   </script>
 </body>

@@ -44,6 +44,7 @@ export const env = {
   yookassaReturnUrl:
     process.env.YOOKASSA_RETURN_URL || 'https://gergertvadim-ai.github.io/tvoy-ritm/',
   adminEmails: parseList(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
+  adminVkIds: parseList(process.env.ADMIN_VK_IDS),
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT || 465),
