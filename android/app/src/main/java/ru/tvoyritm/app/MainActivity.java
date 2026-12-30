@@ -1,6 +1,8 @@
 package ru.tvoyritm.app;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -8,6 +10,8 @@ import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
+    private static final String PREFS_NAME = "tvoy_ritm_vk_auth";
+    private static final String KEY_PKCE = "pkce_payload";
     private static volatile String pendingVkQuery = null;
 
     @Override
@@ -37,7 +41,7 @@ public class MainActivity extends BridgeActivity {
     private void attachVkBridge() {
         if (getBridge() != null && getBridge().getWebView() != null) {
             try {
-                getBridge().getWebView().addJavascriptInterface(new VkAuthJsBridge(), "AndroidVkAuth");
+                getBridge().getWebView().addJavascriptInterface(new VkAuthJsBridge(getApplicationContext()), "AndroidVkAuth");
             } catch (Exception ignored) {
             }
         }
@@ -69,6 +73,31 @@ public class MainActivity extends BridgeActivity {
     }
 
     public static class VkAuthJsBridge {
+        private final SharedPreferences prefs;
+
+        VkAuthJsBridge(Context appContext) {
+            this.prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        }
+
+        @JavascriptInterface
+        public void savePkce(String json) {
+            if (json == null || json.isEmpty()) {
+                prefs.edit().remove(KEY_PKCE).commit();
+                return;
+            }
+            prefs.edit().putString(KEY_PKCE, json).commit();
+        }
+
+        @JavascriptInterface
+        public String consumePkce() {
+            String value = prefs.getString(KEY_PKCE, "");
+            if (value != null && !value.isEmpty()) {
+                prefs.edit().remove(KEY_PKCE).commit();
+                return value;
+            }
+            return "";
+        }
+
         @JavascriptInterface
         public String consumePendingVkQuery() {
             String q = pendingVkQuery;

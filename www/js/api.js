@@ -186,6 +186,8 @@
       .replace(/=+$/, '');
   }
 
+  let lastHandledVkCode = null;
+
   async function startVkIdLogin(consents) {
     const cfg = { ...DEFAULT_CONFIG, ...(window.RITM_CONFIG || {}) };
     const codeVerifier = randomUrlSafe(48);
@@ -199,6 +201,9 @@
         consents: consents || null,
         createdAt: Date.now()
       });
+      if (window.AndroidVkAuth && typeof window.AndroidVkAuth.savePkce === 'function') {
+        try { window.AndroidVkAuth.savePkce(serialized); } catch (_) {}
+      }
       localStorage.setItem(PKCE_STATE_KEY, serialized);
       sessionStorage.setItem(PKCE_STATE_KEY, serialized);
     } catch (_) {}
@@ -240,16 +245,28 @@
       return { ok: false, error: vkError, message: `VK ID вернул ошибку: ${vkError}` };
     }
     if (!code) return null;
+    if (lastHandledVkCode && code === lastHandledVkCode) return null;
+    lastHandledVkCode = code;
 
     let pkce = null;
     try {
-      pkce = JSON.parse(localStorage.getItem(PKCE_STATE_KEY) || sessionStorage.getItem(PKCE_STATE_KEY) || 'null');
+      let rawPkce = '';
+      if (window.AndroidVkAuth && typeof window.AndroidVkAuth.consumePkce === 'function') {
+        try { rawPkce = String(window.AndroidVkAuth.consumePkce() || ''); } catch (_) {}
+      }
+      if (!rawPkce) {
+        rawPkce = localStorage.getItem(PKCE_STATE_KEY) || sessionStorage.getItem(PKCE_STATE_KEY) || '';
+      }
+      pkce = rawPkce ? JSON.parse(rawPkce) : null;
       localStorage.removeItem(PKCE_STATE_KEY);
       sessionStorage.removeItem(PKCE_STATE_KEY);
     } catch (_) {}
 
-    if (!pkce || (pkce.state && state && pkce.state !== state)) {
-      return { ok: false, error: 'pkce_state_mismatch', message: 'Не удалось подтвердить сессию VK ID. Попробуйте войти ещё раз.' };
+    if (!pkce) {
+      return { ok: false, error: 'pkce_missing', message: 'Не найден временный ключ сессии VK ID. Нажмите «Войти через VK ID» ещё раз.' };
+    }
+    if (pkce.state && state && pkce.state !== state) {
+      return { ok: false, error: 'pkce_state_mismatch', message: 'Не совпала проверка безопасности VK ID (state). Попробуйте войти ещё раз.' };
     }
 
     const effectiveConsents = consents || (pkce && pkce.consents) || undefined;
