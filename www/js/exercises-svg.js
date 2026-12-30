@@ -1255,7 +1255,7 @@
       genderFocus: 'male',
       muscles: ['Грудино-ключично-сосцевидные', 'Глубокие сгибатели и разгибатели шеи', 'Трапеции'],
       youtubeUrl: youtubeSearchUrl('укрепление мышц шеи изометрические упражнения техника'),
-      tips: 'Дави головой в ладонь (лоб, затылок, правый и левый висок) по 4–5 секунд на каждое направление без рывков и боли.',
+      tips: 'Дави головой в ладонь (лоб, затылок, правый и левый висок) без рывков и боли, равномерно распределяя время подхода между 4 направлениями.',
       phases: [
         {
           caption: '1. Сопротивление спереди: упри ладони в лоб и создай плавное встречное давление.',
@@ -2538,7 +2538,7 @@
       { id: 'alt_chin_tucks', name: 'Ретракция подбородка (втягивание шеи)', gear: ['bodyweight'], muscles: ['Глубокие сгибатели шеи', 'Осанка'], tips: 'Плавно задвигай подбородок назад, вытягивая макушку вверх.' }
     ],
     neck_flexion_extension_lying: [
-      { id: 'alt_neck_side_raises_lying', name: 'Боковые подъёмы головы лёжа на боку', gear: ['bodyweight'], muscles: ['Боковые мышцы шеи'], tips: 'Медленно тяни ухо к плечу по 8–10 повторений на каждую сторону.' },
+      { id: 'alt_neck_side_raises_lying', name: 'Боковые подъёмы головы лёжа на боку', gear: ['bodyweight'], muscles: ['Боковые мышцы шеи'], tips: 'Медленно тяни ухо к плечу без рывков и боли — выполняй норму повторений на каждую сторону.' },
       { id: 'alt_neck_rotation_lying', name: 'Плавные повороты головы на весу лёжа на спине', gear: ['bodyweight'], muscles: ['Грудино-ключично-сосцевидные'], tips: 'Затылок слегка приподнят, повороты в спокойном темпе без боли.' }
     ],
     plank_ankle_taps: [
@@ -3131,7 +3131,7 @@
     neck_isometric_holds: { beginner: 30, experienced: 45, expert: 60 },
     alt_wall_sit_hold: { beginner: 30, experienced: 45, expert: 60 },
     alt_handstand_wall_hold: { beginner: 25, experienced: 40, expert: 60 },
-    alt_side_plank: { beginner: 30, experienced: 45, expert: 60 },
+    alt_side_plank: { beginner: 30, experienced: 40, expert: 60 },
     alt_high_knees: { beginner: 25, experienced: 35, expert: 45 },
     alt_mountain_climbers: { beginner: 25, experienced: 35, expert: 45 },
     alt_skater_jumps: { beginner: 30, experienced: 40, expert: 50 },
@@ -3142,6 +3142,59 @@
     if (EXERCISES[id]) {
       EXERCISES[id].isTimed = true;
       EXERCISES[id].workSecByLevel = TIMED_EXERCISES[id];
+    }
+  });
+
+  // Разметка односторонних и поочерёдных упражнений для понятных подписей в UI и плеере
+  const EXERCISE_SIDE_MODES = {
+    // Повторения: на каждую ногу
+    lunges_dumbbells: 'per_leg',
+    reverse_lunges_bw: 'per_leg',
+    donkey_kicks_ankle: 'per_leg',
+    side_leg_raises_band: 'per_leg',
+    bench_step_up: 'per_leg',
+    bench_split_squat: 'per_leg',
+    alt_bulgarian_split_squat: 'per_leg',
+    alt_curtsy_lunge: 'per_leg',
+    alt_step_up_chair: 'per_leg',
+    alt_single_leg_rdl: 'per_leg',
+    alt_single_leg_glute_bridge: 'per_leg',
+    alt_walking_lunges: 'per_leg',
+    alt_side_lunges: 'per_leg',
+    alt_split_squat_iso: 'per_leg',
+    alt_fire_hydrant: 'per_leg',
+    alt_straight_leg_kickback: 'per_leg',
+    alt_clamshell: 'per_leg',
+    alt_cossack_squat: 'per_leg',
+    alt_march_glute_bridge: 'per_leg',
+    // Повторения: на каждую руку
+    kb_row: 'per_arm',
+    alt_single_arm_row: 'per_arm',
+    alt_concentration_curl: 'per_arm',
+    alt_renegade_row: 'per_arm',
+    alt_cross_body_hammer: 'per_arm',
+    // Повторения: на каждую сторону (кор, шея, планка с касаниями)
+    bicycle_crunches: 'per_side',
+    ab_wheel_diagonal: 'per_side',
+    alt_bird_dog: 'per_side',
+    alt_swimmers: 'per_side',
+    alt_dead_bug: 'per_side',
+    alt_russian_twist: 'per_side',
+    alt_heel_touches: 'per_side',
+    alt_shoulder_taps_plank: 'per_side',
+    alt_neck_side_raises_lying: 'per_side',
+    // Таймерные: обе стороны внутри каждого подхода с паузой на смену 5 сек
+    alt_side_plank: 'timed_both_sides',
+    // Таймерные: 4 направления внутри подхода
+    neck_isometric_holds: 'timed_4_ways'
+  };
+
+  Object.keys(EXERCISE_SIDE_MODES).forEach((id) => {
+    if (EXERCISES[id]) {
+      EXERCISES[id].sideMode = EXERCISE_SIDE_MODES[id];
+      if (EXERCISE_SIDE_MODES[id] === 'timed_both_sides') {
+        EXERCISES[id].sideSwitchSec = 5;
+      }
     }
   });
 
@@ -3272,6 +3325,64 @@
     return 45;
   }
 
+  function getExerciseSideLabel(ex) {
+    if (!ex || !ex.sideMode) return '';
+    if (ex.sideMode === 'per_leg') return 'на каждую ногу';
+    if (ex.sideMode === 'per_arm') return 'на каждую руку';
+    if (ex.sideMode === 'per_side') return 'на каждую сторону';
+    if (ex.sideMode === 'timed_both_sides') {
+      const sw = Number(ex.sideSwitchSec) || 5;
+      return `на каждый бок (смена ${sw} сек)`;
+    }
+    if (ex.sideMode === 'timed_4_ways') return '4 направления';
+    return '';
+  }
+
+  function getExerciseSideShort(ex) {
+    if (!ex || !ex.sideMode) return '';
+    if (ex.sideMode === 'per_leg') return 'на ногу';
+    if (ex.sideMode === 'per_arm') return 'на руку';
+    if (ex.sideMode === 'per_side') return 'на сторону';
+    if (ex.sideMode === 'timed_both_sides') return 'оба бока';
+    if (ex.sideMode === 'timed_4_ways') return '4 напр.';
+    return '';
+  }
+
+  function formatSecRu(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s >= 60) {
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return r > 0 ? `${m} мин ${r} с` : `${m} мин`;
+    }
+    return `${s} сек`;
+  }
+
+  function getExerciseNormText(ex, level = 'experienced', sets = 0) {
+    const lvlCfg = LEVEL_CONFIGS[level] || LEVEL_CONFIGS.experienced;
+    const prefix = sets > 0 ? `${sets} подх. · ` : '';
+    if (!ex) return `${prefix}${lvlCfg.reps}`;
+
+    if (ex.isTimed) {
+      const totalSec = getExerciseWorkSec(ex, level);
+      if (ex.sideMode === 'timed_both_sides') {
+        const perSide = Math.max(10, Math.round(totalSec / 2));
+        const sw = Number(ex.sideSwitchSec) || 5;
+        return `${prefix}⏱ по ${formatSecRu(perSide)}/бок (смена ${sw} с)`;
+      }
+      if (ex.sideMode === 'timed_4_ways') {
+        return `${prefix}⏱ ${formatSecRu(totalSec)} (4 напр.)`;
+      }
+      return `${prefix}⏱ ${formatSecRu(totalSec)}`;
+    }
+
+    const sideLabel = getExerciseSideLabel(ex);
+    if (sideLabel) {
+      return `${prefix}по ${lvlCfg.reps.replace(/\s*повторени[яй]/i, '')} ${sideLabel}`;
+    }
+    return `${prefix}${lvlCfg.reps}`;
+  }
+
   function estimateExerciseKcal(ex, opts = {}) {
     if (!ex) return 0;
     const level = opts.level || 'experienced';
@@ -3330,6 +3441,9 @@
     getRecommendedWeightHint,
     getAlternativesForExercise,
     getExerciseWorkSec,
+    getExerciseSideLabel,
+    getExerciseSideShort,
+    getExerciseNormText,
     estimateExerciseKcal
   };
 })();

@@ -622,6 +622,8 @@
           * Количество сожжённых калорий указано среднее и рассчитывается ориентировочно по объёму и интенсивности выбранной программы.
         </p>
 
+        <canvas id="workout-share-canvas" width="720" height="900" class="hidden" aria-hidden="true"></canvas>
+
         <div class="complete-actions">
           <button id="btn-complete-close" class="btn-primary btn-hero" type="button">
             Отлично! На главный экран
@@ -629,6 +631,7 @@
           <button id="btn-complete-share" class="btn-secondary btn-full" type="button">
             📤 Поделиться результатом
           </button>
+          <p id="complete-share-status" class="muted-hint hidden" style="text-align:center;margin:4px 0 0;"></p>
         </div>
       </div>
     </div>
@@ -650,6 +653,11 @@
 
         <div id="modal-svg-stage" class="svg-stage"></div>
         <p id="modal-phase-desc" class="phase-caption"></p>
+
+        <div class="modal-info-block">
+          <div class="modal-block-label">Норма в программе:</div>
+          <p id="modal-ex-norm" class="modal-block-text"></p>
+        </div>
 
         <div class="modal-info-block">
           <div class="modal-block-label">Инвентарь для упражнения:</div>

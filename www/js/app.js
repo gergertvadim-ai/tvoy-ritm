@@ -517,6 +517,8 @@
   let modalAutoplay = true;
   let modalAutoId = null;
   let lastWorkoutSummaryShareText = '';
+  let lastWorkoutSummaryData = null;
+  let playerPausedBeforeModal = false;
   let completeConfettiRaf = null;
   let completeCountRafs = [];
   const RECENT_FINISH_PHRASES_KEY = 'tvoy_ritm_recent_finish_phrases_v1';
@@ -526,6 +528,7 @@
     mode: 'workout',
     paused: false,
     phase: 'prepare',
+    side: 1,
     exercises: [],
     sessionLog: [],
     workoutMeta: null,
@@ -539,6 +542,85 @@
 
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function escapeHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getExerciseNorm(ex, sets = 0) {
+    if (catalog && typeof catalog.getExerciseNormText === 'function') {
+      return catalog.getExerciseNormText(ex, state.level, sets);
+    }
+    const lvlCfg = catalog && catalog.LEVEL_CONFIGS
+      ? (catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced)
+      : { reps: '12–15 повторений' };
+    return sets > 0 ? `${sets} подх. · ${lvlCfg.reps}` : lvlCfg.reps;
+  }
+
+  function getExerciseSideShort(ex) {
+    if (catalog && typeof catalog.getExerciseSideShort === 'function') {
+      return catalog.getExerciseSideShort(ex);
+    }
+    return '';
+  }
+
+  function getExerciseSideLabel(ex) {
+    if (catalog && typeof catalog.getExerciseSideLabel === 'function') {
+      return catalog.getExerciseSideLabel(ex);
+    }
+    return '';
+  }
+
+  function isBothSidesTimed(ex) {
+    return Boolean(ex && ex.isTimed && ex.sideMode === 'timed_both_sides');
+  }
+
+  function getSideWorkSeconds(ex) {
+    const total = getExerciseWorkSeconds(ex);
+    if (isBothSidesTimed(ex)) {
+      return Math.max(10, Math.round(total / 2));
+    }
+    return total;
+  }
+
+  function pausePlayerForModal() {
+    if (player.active && !player.paused) {
+      playerPausedBeforeModal = true;
+      player.paused = true;
+      const pauseBtn = byId('btn-player-pause');
+      if (pauseBtn) pauseBtn.textContent = 'Продолжить';
+    }
+  }
+
+  function resumePlayerAfterModal() {
+    if (player.active && playerPausedBeforeModal) {
+      playerPausedBeforeModal = false;
+      player.paused = false;
+      const pauseBtn = byId('btn-player-pause');
+      if (pauseBtn) pauseBtn.textContent = 'Пауза';
+    }
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      return;
+    }
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
   }
 
   function todayIso() {
@@ -1140,14 +1222,15 @@
         const weightHint = catalog && typeof catalog.getRecommendedWeightHint === 'function'
           ? catalog.getRecommendedWeightHint(ex, state.level, profile.inventory)
           : '';
+        const normText = getExerciseNorm(ex, data.setsPerExercise);
         return `
-          <div class="exercise-row" data-ex-id="${ex.id}">
+          <div class="exercise-row" data-ex-id="${escapeHtml(ex.id)}">
             <div class="exercise-row-main">
-              <div class="exercise-row-title">${idx + 1}. ${ex.name}</div>
-              <div class="exercise-row-sub">${data.setsPerExercise} подх. · ${data.lvlCfg.reps}</div>
-              <div class="exercise-row-gear">🎒 Инвентарь: ${gearText}</div>
-              ${weightHint ? `<div class="exercise-row-weight">${weightHint}</div>` : ''}
-              <div class="exercise-row-muscles">Мышцы: ${ex.muscles.join(', ')}</div>
+              <div class="exercise-row-title">${idx + 1}. ${escapeHtml(ex.name)}</div>
+              <div class="exercise-row-sub">${escapeHtml(normText)}</div>
+              <div class="exercise-row-gear">🎒 Инвентарь: ${escapeHtml(gearText)}</div>
+              ${weightHint ? `<div class="exercise-row-weight">${escapeHtml(weightHint)}</div>` : ''}
+              <div class="exercise-row-muscles">Мышцы: ${escapeHtml((ex.muscles || []).join(', '))}</div>
             </div>
             <span class="btn-ghost-sm">Схема</span>
           </div>
@@ -1403,6 +1486,333 @@
     if (statusEl) statusEl.textContent = '✓ Карточка PNG сохранена на устройство!';
   }
 
+  function wrapCanvasText(ctx, text, x, startY, maxWidth, lineHeight, maxLines = 3) {
+    const clean = String(text || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return startY;
+    const words = clean.split(' ');
+    let line = '';
+    let y = startY;
+    let linesDrawn = 0;
+
+    for (let i = 0; i < words.length; i++) {
+      const testLine = line ? `${line} ${words[i]}` : words[i];
+      if (ctx.measureText(testLine).width > maxWidth && line) {
+        linesDrawn += 1;
+        if (linesDrawn >= maxLines) {
+          ctx.fillText(`${line.replace(/[.,;:!?…]+$/, '')}…`, x, y);
+          return y + lineHeight;
+        }
+        ctx.fillText(line, x, y);
+        line = words[i];
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    if (line) {
+      ctx.fillText(line, x, y);
+      y += lineHeight;
+    }
+    return y;
+  }
+
+  function drawWorkoutResultCardCanvas(summary) {
+    const canvas = byId('workout-share-canvas');
+    if (!canvas || !summary) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const styles = getComputedStyle(document.documentElement);
+    const accentPrimary = (styles.getPropertyValue('--accent-lime') || '#C8FF00').trim();
+    const accentSecondary = (styles.getPropertyValue('--accent-coral') || '#FF5A36').trim();
+    const bgBase = (styles.getPropertyValue('--bg-base') || '#0B0D10').trim();
+    const isFemale = document.documentElement.getAttribute('data-theme') === 'female';
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Фон карточки в палитре активной темы
+    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    bgGrad.addColorStop(0, isFemale ? '#171019' : '#10141C');
+    bgGrad.addColorStop(0.55, bgBase);
+    bgGrad.addColorStop(1, isFemale ? '#1B1117' : '#14111A');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const glow1 = ctx.createRadialGradient(w * 0.5, h * 0.34, 24, w * 0.5, h * 0.34, 300);
+    glow1.addColorStop(0, `${accentPrimary}30`);
+    glow1.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0, 0, w, h);
+
+    const glow2 = ctx.createRadialGradient(w * 0.82, h * 0.14, 12, w * 0.82, h * 0.14, 210);
+    glow2.addColorStop(0, `${accentSecondary}28`);
+    glow2.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0, 0, w, h);
+
+    // Внешняя рамка
+    ctx.strokeStyle = `${accentPrimary}66`;
+    ctx.lineWidth = 3;
+    drawRoundedRectPath(ctx, 36, 36, w - 72, h - 72, 36);
+    ctx.stroke();
+
+    // Шапка бренда
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accentPrimary;
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText('ТВОЙ РИТМ', w / 2, 114);
+
+    const topSubtitle = summary.stageLeveledUp
+      ? `ЭТАП ${summary.stage} ПРОЙДЕН НА 100%`
+      : 'ТРЕНИРОВКА ЗАВЕРШЕНА';
+    ctx.fillStyle = '#9AA4B2';
+    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(topSubtitle, w / 2, 150);
+
+    // Центральная векторная эмблема (без зависимости от сети и сторонних иконок)
+    const cx = w / 2;
+    const cy = 248;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+    ctx.fillStyle = `${accentPrimary}1F`;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = `${accentPrimary}88`;
+    ctx.stroke();
+
+    if (summary.stageLeveledUp) {
+      // Звезда закрытия этапа
+      ctx.fillStyle = accentPrimary;
+      ctx.font = '800 54px system-ui, -apple-system, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★', cx, cy + 2);
+    } else {
+      // Галочка завершения
+      ctx.beginPath();
+      ctx.moveTo(cx - 24, cy + 2);
+      ctx.lineTo(cx - 6, cy + 20);
+      ctx.lineTo(cx + 26, cy - 16);
+      ctx.strokeStyle = accentPrimary;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+
+    // Главный заголовок
+    const mainTitle = summary.stageLeveledUp
+      ? `Этап ${summary.stage} закрыт!`
+      : `Этап ${summary.stage} · День ${summary.dayNumber}`;
+    ctx.fillStyle = '#F5F7FA';
+    ctx.font = '800 44px system-ui, -apple-system, sans-serif';
+    ctx.fillText(mainTitle, w / 2, 378);
+
+    const goalObj = catalog && catalog.GOALS ? catalog.GOALS[state.goal] : null;
+    const subTag = summary.stageLeveledUp
+      ? `Открыт Этап ${summary.nextStage}`
+      : (goalObj && goalObj.name ? goalObj.name : 'Системный прогресс');
+    ctx.fillStyle = '#B8C2D0';
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    wrapCanvasText(ctx, subTag, w / 2, 418, w - 140, 28, 1);
+
+    // Две карточки статистики (~ккал и ~мин)
+    const kcalVal = Math.max(0, Math.round(Number(summary.kcal) || 0));
+    const durVal = Math.max(0, Math.round(Number(summary.durationMin) || 0));
+    const cardW = 286;
+    const cardH = 128;
+    const gap = 24;
+    const leftX = (w - (cardW * 2 + gap)) / 2;
+    const cardsY = 462;
+
+    // Плитка калорий
+    ctx.fillStyle = '#151A24';
+    drawRoundedRectPath(ctx, leftX, cardsY, cardW, cardH, 24);
+    ctx.fill();
+    ctx.strokeStyle = `${accentPrimary}44`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#9AA4B2';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Сожжено (ориент.)', leftX + cardW / 2, cardsY + 42);
+    ctx.fillStyle = accentPrimary;
+    ctx.font = '800 40px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`~${kcalVal} ккал`, leftX + cardW / 2, cardsY + 94);
+
+    // Плитка времени
+    const rightX = leftX + cardW + gap;
+    ctx.fillStyle = '#151A24';
+    drawRoundedRectPath(ctx, rightX, cardsY, cardW, cardH, 24);
+    ctx.fill();
+    ctx.strokeStyle = `${accentSecondary}44`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#9AA4B2';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Время в ритме', rightX + cardW / 2, cardsY + 42);
+    ctx.fillStyle = '#F5F7FA';
+    ctx.font = '800 40px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`~${durVal} мин`, rightX + cardW / 2, cardsY + 94);
+
+    // Честная пометка при пропусках (без негатива и без PII)
+    if (summary.skippedCount > 0 && summary.totalCount > 0) {
+      ctx.fillStyle = '#1C222E';
+      drawRoundedRectPath(ctx, 180, 616, w - 360, 44, 22);
+      ctx.fill();
+      ctx.fillStyle = '#C8D0DC';
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Выполнено ${summary.completedCount} из ${summary.totalCount} упр.`, w / 2, 644);
+    }
+
+    // Прогресс-бар этапа
+    const doneInStage = Math.max(0, Math.min(WORKOUTS_PER_STAGE, Number(summary.stageWorkoutsDone) || 0));
+    const ratio = summary.stageLeveledUp ? 1 : (doneInStage / WORKOUTS_PER_STAGE);
+    const barX = 96;
+    const barW = w - 192;
+    const barY = 696;
+    const barH = 14;
+
+    ctx.fillStyle = '#1E2532';
+    drawRoundedRectPath(ctx, barX, barY, barW, barH, 7);
+    ctx.fill();
+
+    if (ratio > 0) {
+      const fillGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+      fillGrad.addColorStop(0, accentPrimary);
+      fillGrad.addColorStop(1, accentSecondary);
+      ctx.fillStyle = fillGrad;
+      drawRoundedRectPath(ctx, barX, barY, Math.max(14, barW * ratio), barH, 7);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#C8D0DC';
+    ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+    const stageProgText = summary.stageLeveledUp
+      ? `Этап ${summary.stage}: ${WORKOUTS_PER_STAGE} из ${WORKOUTS_PER_STAGE} тренировок`
+      : `Этап ${summary.stage}: ${doneInStage} из ${WORKOUTS_PER_STAGE} тренировок`;
+    ctx.fillText(stageProgText, w / 2, 742);
+
+    // Нейтральный мотивационный слоган (Zero-PII: без имени пользователя)
+    const slogan = summary.stageLeveledUp
+      ? 'Дисциплина сильнее настроения. Новый этап уже открыт!'
+      : 'Шаг за шагом к своей лучшей форме. Ритм держится!';
+    ctx.fillStyle = '#9AA4B2';
+    ctx.font = '500 21px system-ui, -apple-system, sans-serif';
+    wrapCanvasText(ctx, slogan, w / 2, 788, w - 150, 28, 2);
+
+    // Подвал
+    ctx.fillStyle = '#8592A6';
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('ТВОЙ РИТМ · Доступно в RuStore', w / 2, 842);
+  }
+
+  async function cleanupOldWorkoutShareCache(fsPlugin, keepFilename) {
+    if (!fsPlugin || typeof fsPlugin.readdir !== 'function' || typeof fsPlugin.deleteFile !== 'function') return;
+    try {
+      const res = await fsPlugin.readdir({ path: '', directory: 'CACHE' });
+      const files = Array.isArray(res && res.files) ? res.files : [];
+      for (const entry of files) {
+        const name = typeof entry === 'string' ? entry : (entry && entry.name ? entry.name : '');
+        if (/^ritm-workout-\d+\.png$/.test(name) && name !== keepFilename) {
+          try {
+            await fsPlugin.deleteFile({ path: name, directory: 'CACHE' });
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function shareWorkoutResultImage() {
+    if (!lastWorkoutSummaryData) return;
+    const canvas = byId('workout-share-canvas');
+    const shareBtn = byId('btn-complete-share');
+    const statusEl = byId('complete-share-status');
+    if (!canvas) return;
+
+    const showStatus = (msg) => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.classList.toggle('hidden', !msg);
+    };
+
+    if (shareBtn) shareBtn.disabled = true;
+    try {
+      drawWorkoutResultCardCanvas(lastWorkoutSummaryData);
+      const filename = `ritm-workout-${Date.now()}.png`;
+      const text = lastWorkoutSummaryShareText || 'Тренировка выполнена в приложении ТВОЙ РИТМ!';
+
+      // 1. НАТИВНЫЙ ШЕРИНГ ВНУТРИ ANDROID APK (CAPACITOR, только CACHE)
+      const cap = window.Capacitor;
+      const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+      if (isNative && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+        try {
+          const dataUrl = canvas.toDataURL('image/png');
+          const base64Data = dataUrl.split(',')[1];
+          const saved = await cap.Plugins.Filesystem.writeFile({
+            path: filename,
+            data: base64Data,
+            directory: 'CACHE'
+          });
+          cleanupOldWorkoutShareCache(cap.Plugins.Filesystem, filename);
+          await cap.Plugins.Share.share({
+            title: 'ТВОЙ РИТМ',
+            text,
+            url: saved.uri,
+            dialogTitle: 'Поделиться результатом'
+          });
+          showStatus('Картинка передана в меню «Поделиться»!');
+          return;
+        } catch (e) {
+          const msg = String(e || '').toLowerCase();
+          if (e && (e.name === 'AbortError' || msg.includes('cancel'))) {
+            return;
+          }
+          console.warn('Native workout share error:', e);
+        }
+      }
+
+      // 2. ВЕБ-ШЕРИНГ (SAFARI IPHONE / CHROME ANDROID)
+      const file = await new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          if (!blob) return resolve(null);
+          resolve(new File([blob], filename, { type: 'image/png' }));
+        }, 'image/png');
+      });
+
+      try {
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'ТВОЙ РИТМ',
+            text,
+            files: [file]
+          });
+          showStatus('Картинка отправлена!');
+          return;
+        }
+      } catch (e) {
+        const msg = String(e || '').toLowerCase();
+        if (e && (e.name === 'AbortError' || msg.includes('cancel'))) return;
+      }
+
+      // 3. ЗАПАСНОЙ ВАРИАНТ (ДЕСКТОП) — скачиваем PNG-карточку
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showStatus('Картинка PNG сохранена на устройство!');
+    } finally {
+      if (shareBtn) shareBtn.disabled = false;
+    }
+  }
+
   function renderAchievements() {
     const grid = byId('achievements-grid');
     const counter = byId('achievements-counter');
@@ -1464,6 +1874,7 @@
   }
 
   function openExerciseModal(ex) {
+    pausePlayerForModal();
     activeModalExercise = ex;
     activeModalPhase = 0;
     modalAutoplay = true;
@@ -1472,6 +1883,14 @@
     if (autoBtn) autoBtn.classList.add('active');
 
     byId('modal-ex-title').textContent = ex.name;
+    const normEl = byId('modal-ex-norm');
+    if (normEl) {
+      const wData = getCurrentWorkoutData();
+      const setsCount = player.active && player.mode === 'workout'
+        ? player.totalSets
+        : (wData ? wData.setsPerExercise : 0);
+      normEl.textContent = getExerciseNorm(ex, setsCount);
+    }
     byId('modal-ex-muscles').textContent = (ex.muscles || []).join(', ');
 
     const gearEl = byId('modal-ex-gear');
@@ -1506,6 +1925,7 @@
     if (player.mode === 'warmup') return;
     const curEx = player.exercises[player.exIndex];
     if (!curEx) return;
+    pausePlayerForModal();
     const modal = byId('modal-swap-exercise');
     const listEl = byId('swap-alternatives-list');
     if (!modal || !listEl) return;
@@ -1523,9 +1943,11 @@
         btn.type = 'button';
         btn.className = 'swap-option-card';
         const gearTxt = catalog.getExerciseGearText(alt, profile.inventory);
+        const normTxt = getExerciseNorm(alt, 0);
         btn.innerHTML = `
-          <div class="swap-option-name">${alt.name}</div>
-          <div class="swap-option-meta">Мышцы: ${(alt.muscles || []).join(', ')} · 🎒 ${gearTxt}</div>
+          <div class="swap-option-name">${escapeHtml(alt.name)}</div>
+          <div class="swap-option-meta">${escapeHtml(normTxt)} · 🎒 ${escapeHtml(gearTxt)}</div>
+          <div class="swap-option-meta">Мышцы: ${escapeHtml((alt.muscles || []).join(', '))}</div>
         `;
         btn.addEventListener('click', () => {
           const prevEx = player.exercises[player.exIndex];
@@ -1550,8 +1972,10 @@
             log.kcalEarned = 0;
           }
           player.setIndex = 1;
+          player.side = 1;
           player.phase = 'prepare';
           player.paused = false;
+          playerPausedBeforeModal = false;
           player.totalSeconds = 20;
           player.secondsLeft = 20;
           const pauseBtn = byId('btn-player-pause');
@@ -1684,6 +2108,7 @@
         kcalEarned: 0
       }));
       player.phase = 'prepare';
+      player.side = 1;
       player.totalSeconds = 20;
       player.secondsLeft = 20;
     }
@@ -1723,6 +2148,13 @@
           beginWorkSet();
           return;
         }
+      } else if (player.phase === 'switch_side') {
+        player.secondsLeft -= 1;
+        if (player.secondsLeft <= 0) {
+          playSignal();
+          beginWorkSet(2);
+          return;
+        }
       } else if (isTimedWork) {
         player.secondsLeft -= 1;
         if (player.secondsLeft <= 0) {
@@ -1737,11 +2169,12 @@
     }, 1000);
   }
 
-  function beginWorkSet() {
+  function beginWorkSet(sideNum = 1) {
     player.phase = 'work';
+    player.side = sideNum;
     const curEx = player.exercises[player.exIndex];
     if (curEx && curEx.isTimed) {
-      const workSec = getExerciseWorkSeconds(curEx);
+      const workSec = getSideWorkSeconds(curEx);
       player.totalSeconds = workSec;
       player.secondsLeft = workSec;
     }
@@ -1763,13 +2196,36 @@
 
     if (player.phase === 'prepare') {
       playSignal();
-      beginWorkSet();
+      beginWorkSet(1);
+      return;
+    }
+
+    if (player.phase === 'switch_side') {
+      playSignal();
+      beginWorkSet(2);
       return;
     }
 
     if (player.phase === 'work') {
       const curEx = player.exercises[player.exIndex];
       const log = player.sessionLog[player.exIndex];
+
+      // Для двусторонних таймерных (боковая планка): после 1-й стороны — 5 сек на смену
+      if (curEx && isBothSidesTimed(curEx) && player.side === 1) {
+        if (log && player.workoutMeta) {
+          const elapsed = Math.max(1, (player.totalSeconds || 0) - Math.max(0, player.secondsLeft || 0));
+          log.completedSec += elapsed;
+        }
+        const switchSec = Number(curEx.sideSwitchSec) || 5;
+        playSignal();
+        player.phase = 'switch_side';
+        player.side = 2;
+        player.totalSeconds = switchSec;
+        player.secondsLeft = switchSec;
+        renderPlayer();
+        return;
+      }
+
       if (curEx && log && player.workoutMeta) {
         log.completedSets = Math.min(log.plannedSets, log.completedSets + 1);
         if (curEx.isTimed) {
@@ -1800,6 +2256,7 @@
 
       if (player.setIndex < player.totalSets) {
         player.setIndex += 1;
+        player.side = 1;
         player.phase = 'rest';
         player.totalSeconds = restDuration;
         player.secondsLeft = restDuration;
@@ -1807,6 +2264,7 @@
       } else if (player.exIndex + 1 < player.exercises.length) {
         player.exIndex += 1;
         player.setIndex = 1;
+        player.side = 1;
         player.phase = 'prepare';
         player.totalSeconds = restDuration;
         player.secondsLeft = restDuration;
@@ -1819,7 +2277,7 @@
 
     if (player.phase === 'rest') {
       playSignal();
-      beginWorkSet();
+      beginWorkSet(1);
     }
   }
 
@@ -1862,7 +2320,17 @@
     const primaryBtn = byId('btn-player-primary');
     const lvlCfg = catalog.LEVEL_CONFIGS[state.level] || catalog.LEVEL_CONFIGS.experienced;
     const workSec = curEx.isTimed ? getExerciseWorkSeconds(curEx) : 0;
+    const sideSec = curEx.isTimed ? getSideWorkSeconds(curEx) : 0;
     const workLabel = workSec ? formatDurationLabel(workSec) : '';
+    const sideWorkLabel = sideSec ? formatDurationLabel(sideSec) : '';
+    const sideShort = getExerciseSideShort(curEx);
+    const shortReps = (lvlCfg.reps || '').replace(/\s*повторени[яй]/i, '').trim();
+    const compactRepsLabel = sideShort && !curEx.isTimed
+      ? `по ${shortReps} ${sideShort}`
+      : lvlCfg.reps;
+    const compactTimedLabel = isBothSidesTimed(curEx)
+      ? `по ${sideWorkLabel}/бок (смена 5 с)`
+      : (curEx.sideMode === 'timed_4_ways' ? `${workLabel} (4 напр.)` : workLabel);
 
     if (player.mode === 'warmup') {
       coachBox.classList.add('hidden');
@@ -1884,8 +2352,18 @@
       if (timerSub) timerSub.textContent = 'старт через';
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = curEx.isTimed ? `Цель: выполнять ${workLabel}` : `Цель: ${lvlCfg.reps}`;
+      repsDisplay.textContent = curEx.isTimed ? `Цель: ${compactTimedLabel}` : `Цель: ${compactRepsLabel}`;
       primaryBtn.textContent = '▶ Начать 1-й подход';
+    } else if (player.phase === 'switch_side') {
+      coachBox.classList.add('hidden');
+      stateLabel.textContent = `СМЕНА СТОРОНЫ · ПРАВЫЙ БОК (${player.setIndex}/${player.totalSets})`;
+      if (ringWrap) ringWrap.classList.remove('hidden');
+      timerDisplay.textContent = formatTime(player.secondsLeft);
+      if (timerSub) timerSub.textContent = 'перевернись';
+      updateTimerRing();
+      repsDisplay.classList.remove('hidden');
+      repsDisplay.textContent = `Далее: правый бок (${sideWorkLabel})`;
+      primaryBtn.textContent = '▶ Начать правый бок';
     } else if (player.phase === 'rest') {
       coachText.textContent = buildCoachPhrase('betweenSets');
       coachBox.classList.remove('hidden');
@@ -1897,26 +2375,40 @@
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
       repsDisplay.textContent = curEx.isTimed
-        ? `Далее: подход ${player.setIndex} из ${player.totalSets} (${workLabel})`
-        : `Далее: подход ${player.setIndex} из ${player.totalSets} (${lvlCfg.reps})`;
+        ? `Далее: ${player.setIndex}/${player.totalSets} (${compactTimedLabel})`
+        : `Далее: ${player.setIndex}/${player.totalSets} (${compactRepsLabel})`;
       primaryBtn.textContent = '▶ Начать подход сейчас';
     } else if (curEx.isTimed) {
       coachBox.classList.add('hidden');
-      stateLabel.textContent = `РАБОТА ПО ТАЙМЕРУ · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
+      if (isBothSidesTimed(curEx)) {
+        const sideTitle = player.side === 2 ? 'ПРАВЫЙ БОК' : 'ЛЕВЫЙ БОК';
+        stateLabel.textContent = `${sideTitle} · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
+      } else if (curEx.sideMode === 'timed_4_ways') {
+        stateLabel.textContent = `4 НАПРАВЛЕНИЯ · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
+      } else {
+        stateLabel.textContent = `РАБОТА ПО ТАЙМЕРУ · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
+      }
       if (ringWrap) ringWrap.classList.remove('hidden');
       timerDisplay.textContent = formatTime(player.secondsLeft);
       if (timerSub) timerSub.textContent = 'осталось';
       updateTimerRing();
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = `Держи ровный темп (${workLabel})`;
-      primaryBtn.textContent =
-        player.setIndex < player.totalSets ? '✓ Завершить раньше → Отдых' : '✓ Упражнение закрыто';
+      repsDisplay.textContent = isBothSidesTimed(curEx)
+        ? `Бок ${player.side}/2 · ${sideWorkLabel}`
+        : `Держи темп (${workLabel})`;
+      if (isBothSidesTimed(curEx) && player.side === 1) {
+        primaryBtn.textContent = '✓ Смена стороны → 5 сек';
+      } else {
+        primaryBtn.textContent =
+          player.setIndex < player.totalSets ? '✓ Завершить раньше → Отдых' : '✓ Упражнение закрыто';
+      }
     } else {
       coachBox.classList.add('hidden');
-      stateLabel.textContent = `РАБОТА · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}`;
+      const sideTag = sideShort ? ` · ${sideShort.toUpperCase()}` : '';
+      stateLabel.textContent = `РАБОТА · ПОДХОД ${player.setIndex} ИЗ ${player.totalSets}${sideTag}`;
       if (ringWrap) ringWrap.classList.add('hidden');
       repsDisplay.classList.remove('hidden');
-      repsDisplay.textContent = `${lvlCfg.reps} · Контролируй технику`;
+      repsDisplay.textContent = sideShort ? `по ${shortReps} ${sideShort}` : `${shortReps} повт.`;
       primaryBtn.textContent =
         player.setIndex < player.totalSets ? '✓ Подход выполнен → Отдых' : '✓ Упражнение закрыто';
     }
@@ -2150,10 +2642,27 @@
     }
 
     const skipShareTail = summary.skippedCount > 0
-      ? ` (пропущено: ${summary.skippedCount})`
+      ? ` (выполнено ${summary.completedCount} из ${summary.totalCount})`
       : '';
-    lastWorkoutSummaryShareText =
-      `ТВОЙ РИТМ: Этап ${summary.stage} · День ${summary.dayNumber} закрыт! Сожгли ~${summary.kcal} ккал за ~${summary.durationMin} мин${skipShareTail}.`;
+    // Zero-PII: в шаринге только обезличенные итоги тренировки
+    lastWorkoutSummaryShareText = summary.stageLeveledUp
+      ? `ТВОЙ РИТМ: Этап ${summary.stage} пройден на 100%! Открыт Этап ${summary.nextStage}. ~${summary.kcal} ккал за ~${summary.durationMin} мин${skipShareTail}.`
+      : `ТВОЙ РИТМ: Этап ${summary.stage} · День ${summary.dayNumber} закрыт! ~${summary.kcal} ккал за ~${summary.durationMin} мин${skipShareTail}.`;
+    lastWorkoutSummaryData = summary.allSkipped ? null : Object.assign({}, summary);
+
+    const shareBtnEl = byId('btn-complete-share');
+    const shareStatusEl = byId('complete-share-status');
+    if (shareBtnEl) {
+      shareBtnEl.classList.toggle('hidden', Boolean(summary.allSkipped));
+      shareBtnEl.disabled = false;
+    }
+    if (shareStatusEl) {
+      shareStatusEl.textContent = '';
+      shareStatusEl.classList.add('hidden');
+    }
+    if (lastWorkoutSummaryData) {
+      drawWorkoutResultCardCanvas(lastWorkoutSummaryData);
+    }
 
     overlay.classList.remove('is-animating');
     overlay.classList.remove('hidden');
@@ -2982,34 +3491,7 @@
 
     const completeShareBtn = byId('btn-complete-share');
     if (completeShareBtn) {
-      completeShareBtn.addEventListener('click', async () => {
-        const text = lastWorkoutSummaryShareText || 'Тренировка выполнена в приложении ТВОЙ РИТМ!';
-        const cap = window.Capacitor;
-        const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
-        if (isNative && cap.Plugins && cap.Plugins.Share) {
-          try {
-            await cap.Plugins.Share.share({ title: 'ТВОЙ РИТМ', text, dialogTitle: 'Поделиться результатом' });
-            return;
-          } catch (e) {
-            if (e && (e.name === 'AbortError' || String(e).includes('cancel'))) return;
-          }
-        }
-        try {
-          if (navigator.share) {
-            await navigator.share({ title: 'ТВОЙ РИТМ', text });
-            return;
-          }
-        } catch (e) {
-          if (e && e.name === 'AbortError') return;
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          completeShareBtn.textContent = '✓ Результат скопирован';
-          setTimeout(() => {
-            completeShareBtn.textContent = '📤 Поделиться результатом';
-          }, 2000);
-        }
-      });
+      completeShareBtn.addEventListener('click', () => shareWorkoutResultImage());
     }
 
     document.querySelectorAll('.modal-phase-btn').forEach((btn) => {
@@ -3040,6 +3522,9 @@
         const targetId = btn.dataset.closeModal;
         if (targetId === 'modal-exercise') {
           stopModalAutoplay();
+          resumePlayerAfterModal();
+        } else if (targetId === 'modal-swap-exercise') {
+          resumePlayerAfterModal();
         }
         byId(targetId).classList.add('hidden');
       });
